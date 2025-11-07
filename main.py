@@ -6,6 +6,7 @@ from typing import Optional
 import asyncio
 from datetime import datetime
 from pydantic import BaseModel
+import httpx
 
 from fastapi import FastAPI, HTTPException, Depends, status, Request, Form
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
@@ -41,6 +42,7 @@ jobs = {}
 
 class DownloadRequest(BaseModel):
     url: str
+    callback_url: Optional[str] = None
 
 
 def verify_credentials(credentials: HTTPBasicCredentials = Depends(security)):
@@ -54,6 +56,32 @@ def verify_credentials(credentials: HTTPBasicCredentials = Depends(security)):
             headers={"WWW-Authenticate": "Basic"},
         )
     return credentials.username
+
+
+async def send_webhook_callback(job_id: str):
+    job = jobs.get(job_id)
+    if not job or not job.get("callback_url"):
+        return
+    
+    callback_url = job["callback_url"]
+    callback_data = {
+        "job_id": job_id,
+        "status": job["status"],
+        "url": job["url"],
+        "created_at": job["created_at"],
+        "title": job.get("title"),
+        "duration": job.get("duration"),
+        "file_size": job.get("file_size"),
+        "error": job.get("error"),
+        "completed_at": job.get("completed_at"),
+        "download_url": f"/api/download/{job_id}" if job["status"] == "completed" else None
+    }
+    
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            await client.post(callback_url, json=callback_data)
+    except Exception as e:
+        print(f"Failed to send webhook callback to {callback_url}: {e}")
 
 
 def download_video_sync(url: str, job_id: str):
@@ -107,6 +135,7 @@ def download_video_sync(url: str, job_id: str):
 
 async def download_video(url: str, job_id: str):
     await asyncio.to_thread(download_video_sync, url, job_id)
+    await send_webhook_callback(job_id)
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -175,7 +204,8 @@ async def api_create_download(
         "status": "queued",
         "url": download_req.url,
         "created_at": datetime.now().isoformat(),
-        "created_by": username
+        "created_by": username,
+        "callback_url": download_req.callback_url
     }
     
     asyncio.create_task(download_video(download_req.url, job_id))
@@ -183,7 +213,8 @@ async def api_create_download(
     return JSONResponse({
         "job_id": job_id,
         "status": "queued",
-        "message": "Download job created successfully"
+        "message": "Download job created successfully",
+        "callback_url": download_req.callback_url
     })
 
 

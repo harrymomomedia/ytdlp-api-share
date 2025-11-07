@@ -27,8 +27,10 @@ All API endpoints require HTTP Basic Authentication.
 #### Example: Create Download Job
 
 ```bash
-curl -X POST "https://your-app.replit.app/api/download?url=VIDEO_URL" \
-  -u username:password
+curl -X POST "https://your-app.replit.app/api/download" \
+  -H "Content-Type: application/json" \
+  -u username:password \
+  -d '{"url": "VIDEO_URL"}'
 ```
 
 Response:
@@ -36,7 +38,37 @@ Response:
 {
   "job_id": "abc-123-def-456",
   "status": "queued",
-  "message": "Download job created successfully"
+  "message": "Download job created successfully",
+  "callback_url": null
+}
+```
+
+#### Example: Create Download Job with Webhook Callback
+
+To receive a notification when your download is complete, include a `callback_url`:
+
+```bash
+curl -X POST "https://your-app.replit.app/api/download" \
+  -H "Content-Type: application/json" \
+  -u username:password \
+  -d '{
+    "url": "VIDEO_URL",
+    "callback_url": "https://your-webhook-endpoint.com/notify"
+  }'
+```
+
+When the download completes (or fails), the system will POST to your callback URL with:
+```json
+{
+  "job_id": "abc-123-def-456",
+  "status": "completed",
+  "url": "VIDEO_URL",
+  "created_at": "2025-11-07T06:54:00",
+  "title": "Video Title",
+  "duration": 300,
+  "file_size": 15728640,
+  "completed_at": "2025-11-07T06:55:00",
+  "download_url": "/api/download/abc-123-def-456"
 }
 ```
 

@@ -6,6 +6,8 @@ requires-python = ">=3.11"
 dependencies = [
     "aiofiles>=25.1.0",
     "fastapi>=0.121.0",
+    "httpx>=0.28.1",
+    "pydantic>=2.12.4",
     "python-multipart>=0.0.20",
     "slowapi>=0.1.9",
     "uvicorn[standard]>=0.38.0",

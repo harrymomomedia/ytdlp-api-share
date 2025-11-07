@@ -10,6 +10,7 @@ A FastAPI-based video downloader application that supports both web UI and API a
 - Rate limiting to prevent abuse
 - MP4 format output optimized for file size
 - Job-based download system with status tracking
+- Webhook callback support for async notifications
 
 ## API Endpoints
 
@@ -26,8 +27,9 @@ A FastAPI-based video downloader application that supports both web UI and API a
 - `POST /api/download` - Create download job
   - Rate limit: 20 requests/minute
   - Requires: HTTP Basic Auth
-  - Body: JSON `{"url": "video_url"}`
+  - Body: JSON `{"url": "video_url", "callback_url": "optional_webhook_url"}`
   - Returns: `{"job_id": "...", "status": "queued"}`
+  - If callback_url provided, system will POST completion status to that URL
 
 - `GET /api/download/{job_id}` - Get video file or job status
   - Rate limit: 30 requests/minute
@@ -66,6 +68,9 @@ Default credentials (set via environment variables):
 - 2025-11-07: Added API endpoints for webhook/programmatic access
 - 2025-11-07: Implemented HTTP Basic Auth and rate limiting
 - 2025-11-07: Configured for deployment on Replit
+- 2025-11-07: Added webhook callback support for async notifications
+- 2025-11-07: Fixed file format handling for various platforms (TikTok, YouTube, etc.)
+- 2025-11-07: Added session-based credential storage in web UI
 
 ## User Preferences
 - MP4 format for smaller file sizes
