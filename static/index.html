@@ -255,10 +255,21 @@
             }
         }
 
-        let authCredentials = null;
-
         function getBasicAuthHeader(username, password) {
             return 'Basic ' + btoa(username + ':' + password);
+        }
+
+        function getStoredCredentials() {
+            const stored = sessionStorage.getItem('authCredentials');
+            return stored ? JSON.parse(stored) : null;
+        }
+
+        function storeCredentials(credentials) {
+            sessionStorage.setItem('authCredentials', JSON.stringify(credentials));
+        }
+
+        function clearCredentials() {
+            sessionStorage.removeItem('authCredentials');
         }
 
         function promptForAuth() {
@@ -286,11 +297,14 @@
             setLoading(true);
             
             try {
+                let authCredentials = getStoredCredentials();
+                
                 if (!authCredentials) {
                     authCredentials = promptForAuth();
                     if (!authCredentials) {
                         throw new Error('Authentication cancelled');
                     }
+                    storeCredentials(authCredentials);
                 }
 
                 const response = await fetch('/download', {
@@ -302,8 +316,8 @@
                 });
 
                 if (response.status === 401) {
-                    authCredentials = null;
-                    throw new Error('Invalid username or password');
+                    clearCredentials();
+                    throw new Error('Invalid username or password. Please refresh and try again.');
                 }
 
                 if (!response.ok) {
