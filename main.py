@@ -63,7 +63,7 @@ def download_video_sync(url: str, job_id: str):
         
         ydl_opts = {
             'format': 'best[height<=720]/best',
-            'outtmpl': str(output_path.with_suffix('')),
+            'outtmpl': str(output_path),
             'merge_output_format': 'mp4',
             'postprocessors': [{
                 'key': 'FFmpegVideoConvertor',
@@ -79,14 +79,26 @@ def download_video_sync(url: str, job_id: str):
                 jobs[job_id]["title"] = info.get('title', 'video')
                 jobs[job_id]["duration"] = info.get('duration', 0)
         
+        output_without_ext = DOWNLOAD_DIR / job_id
         if output_path.exists():
-            jobs[job_id]["status"] = "completed"
-            jobs[job_id]["file_path"] = str(output_path)
-            jobs[job_id]["file_size"] = output_path.stat().st_size
-            jobs[job_id]["completed_at"] = datetime.now().isoformat()
+            final_path = output_path
+        elif output_without_ext.exists():
+            output_without_ext.rename(output_path)
+            final_path = output_path
         else:
-            jobs[job_id]["status"] = "error"
-            jobs[job_id]["error"] = "Download completed but file not found"
+            possible_files = list(DOWNLOAD_DIR.glob(f"{job_id}.*"))
+            if possible_files:
+                possible_files[0].rename(output_path)
+                final_path = output_path
+            else:
+                jobs[job_id]["status"] = "error"
+                jobs[job_id]["error"] = "Download completed but file not found"
+                return
+        
+        jobs[job_id]["status"] = "completed"
+        jobs[job_id]["file_path"] = str(final_path)
+        jobs[job_id]["file_size"] = final_path.stat().st_size
+        jobs[job_id]["completed_at"] = datetime.now().isoformat()
             
     except Exception as e:
         jobs[job_id]["status"] = "error"
