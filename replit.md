@@ -107,9 +107,9 @@ YouTube requires cookies to bypass bot detection. To enable YouTube downloads:
 See `YOUTUBE_COOKIES_GUIDE.md` for detailed instructions.
 
 ## Recent Changes
+- 2025-11-11: **Re-enabled aria2c with conservative settings** - 4-way connections (down from 16) for better speed without authorization errors
 - 2025-11-11: **Added timeout protection** - 30s socket timeout + fragment retries to prevent downloads hanging indefinitely
 - 2025-11-11: **Removed webhook callbacks** - simplified API, no callback_url parameter or async webhooks
-- 2025-11-11: **Disabled aria2c** - using native downloader to avoid YouTube authorization errors
 - 2025-11-11: **Removed URL caching** - every download is fresh (no deduplication)
 - 2025-11-11: **Converted /api/download to synchronous pattern** - waits for completion (10-20s extraction vs 180+s async)
 - 2025-11-11: Increased ThreadPoolExecutor from 10 to 20 workers for better concurrency
@@ -118,8 +118,6 @@ See `YOUTUBE_COOKIES_GUIDE.md` for detailed instructions.
 - 2025-11-11: Using yt-dlp intelligent client defaults (auto-selects based on cookies)
 - 2025-11-11: Removed throttle detection to eliminate 12-minute extraction delays
 - 2025-11-11: Added detailed webhook callback logging with timing metrics
-- 2025-11-11: Upgraded aria2c to 16-way connections for maximum download speed
-- 2025-11-11: Reduced retries from 10 to 3 for faster failure handling
 - 2025-11-11: Removed authentication requirement from web interface (now public access)
 - 2025-11-11: Added concurrent fragment downloads and optimized chunk sizes for better performance
 - 2025-11-11: Simplified format selector to support YouTube Shorts and regular videos
