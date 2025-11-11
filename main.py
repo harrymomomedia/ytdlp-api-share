@@ -154,7 +154,7 @@ def download_video_sync(url: str, job_id: str):
             'external_downloader_args': ['--continue', '--min-split-size=1M', '--max-connection-per-server=16', '--max-concurrent-downloads=16', '--split=16'],
             'extractor_args': {
                 'youtube': {
-                    'player_client': ['web'],  # Use only web client - supports cookies and faster than trying all clients
+                    'player_client': ['ios', 'web'],  # iOS client bypasses SABR streaming, fallback to web
                 }
             },
         }
