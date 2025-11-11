@@ -137,8 +137,8 @@ def download_video_sync(url: str, job_id: str):
                 'key': 'FFmpegVideoConvertor',
                 'preferedformat': 'mp4',
             }],
-            'quiet': True,
-            'no_warnings': True,
+            'quiet': False,  # Show download progress
+            'no_warnings': False,  # Show warnings to debug issues
             'http_chunk_size': 10485760,  # 10MB chunks to avoid throttling
             'concurrent_fragment_downloads': 4,  # Download 4 fragments at once
         }
