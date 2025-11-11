@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Optional
 import asyncio
 from datetime import datetime
+from contextlib import asynccontextmanager
 from pydantic import BaseModel
 import httpx
 
@@ -17,13 +18,6 @@ from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 import yt_dlp
 import aiofiles
-
-app = FastAPI(title="Video Downloader API")
-security = HTTPBasic()
-
-limiter = Limiter(key_func=get_remote_address)
-app.state.limiter = limiter
-app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 DOWNLOAD_DIR = Path("/tmp/downloads")
 DOWNLOAD_DIR.mkdir(exist_ok=True)
@@ -40,6 +34,34 @@ if not USERNAME or not PASSWORD:
     )
 
 jobs = {}
+job_queue = asyncio.Queue()
+worker_task = None
+worker_busy = False  # Track if worker is currently processing a job
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup
+    global worker_task
+    worker_task = asyncio.create_task(queue_worker())
+    print("Video download queue worker initialized")
+    yield
+    # Shutdown
+    if worker_task:
+        worker_task.cancel()
+        try:
+            await worker_task
+        except asyncio.CancelledError:
+            pass
+        print("Queue worker stopped")
+
+
+app = FastAPI(title="Video Downloader API", lifespan=lifespan)
+security = HTTPBasic()
+
+limiter = Limiter(key_func=get_remote_address)
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 
 class DownloadRequest(BaseModel):
@@ -143,6 +165,30 @@ async def download_video(url: str, job_id: str):
     await send_webhook_callback(job_id)
 
 
+async def queue_worker():
+    """Background worker that processes download jobs one at a time"""
+    global worker_busy
+    print("Queue worker started - processing jobs sequentially")
+    while True:
+        job_dequeued = False
+        try:
+            job_id, url = await job_queue.get()
+            job_dequeued = True
+            worker_busy = True
+            print(f"Processing job {job_id} from queue (queue size: {job_queue.qsize()})")
+            await download_video(url, job_id)
+            print(f"Job {job_id} completed (queue size: {job_queue.qsize()})")
+        except asyncio.CancelledError:
+            print("Queue worker cancelled")
+            raise
+        except Exception as e:
+            print(f"Error in queue worker: {e}")
+        finally:
+            worker_busy = False
+            if job_dequeued:
+                job_queue.task_done()
+
+
 @app.get("/", response_class=HTMLResponse)
 async def index():
     with open("static/index.html", "r") as f:
@@ -167,9 +213,11 @@ async def web_download(
         "created_by": username
     }
     
-    asyncio.create_task(download_video(url, job_id))
+    await job_queue.put((job_id, url))
     
-    max_wait = 120
+    # Wait up to 10 minutes for download to complete (handles queuing and long downloads)
+    # For very long videos, users should use the API endpoint instead
+    max_wait = 600
     elapsed = 0
     while elapsed < max_wait:
         if jobs[job_id]["status"] in ["completed", "error"]:
@@ -213,12 +261,16 @@ async def api_create_download(
         "callback_url": download_req.callback_url
     }
     
-    asyncio.create_task(download_video(download_req.url, job_id))
+    await job_queue.put((job_id, download_req.url))
+    
+    # Queue position = jobs ahead of this one (including currently processing job)
+    queue_position = job_queue.qsize() - 1 + (1 if worker_busy else 0)
     
     return JSONResponse({
         "job_id": job_id,
         "status": "queued",
         "message": "Download job created successfully",
+        "queue_position": queue_position,
         "callback_url": download_req.callback_url
     })
 
