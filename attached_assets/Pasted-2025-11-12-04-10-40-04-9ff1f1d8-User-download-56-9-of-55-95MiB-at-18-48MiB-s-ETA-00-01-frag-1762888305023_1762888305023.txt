@@ -1,0 +1,84 @@
+2025-11-12 04:10:40.04
+9ff1f1d8
+User
+[download] 56.9% of ~ 55.95MiB at 18.48MiB/s ETA 00:01 (frag 83/148)
+2025-11-12 04:10:40.05
+9ff1f1d8
+User
+[download] 56.8% of ~ 56.06MiB at 18.48MiB/s ETA 00:01 (frag 83/148)
+2025-11-12 04:10:40.05
+9ff1f1d8
+User
+[download] 56.8% of ~ 56.07MiB at 18.48MiB/s ETA 00:01 (frag 83/148)
+2025-11-12 04:10:40.05
+9ff1f1d8
+User
+[download] 56.8% of ~ 56.08MiB at 18.48MiB/s ETA 00:01 (frag 83/148)
+2025-11-12 04:10:40.05
+9ff1f1d8
+User
+[download] 56.8% of ~ 56.12MiB at 18.48MiB/s ETA 00:01 (frag 83/148)
+2025-11-12 04:10:40.05
+9ff1f1d8
+User
+[download] 56.8% of ~ 56.12MiB at 18.48MiB/s ETA 00:01 (frag 83/148)
+2025-11-12 04:10:40.05
+9ff1f1d8
+User
+[download] 56.8% of ~ 56.13MiB at 18.48MiB/s ETA 00:01 (frag 83/148)
+2025-11-12 04:10:40.06
+9ff1f1d8
+User
+[download] 57.1% of ~ 56.36MiB at 18.48MiB/s ETA 00:01 (frag 83/148)
+2025-11-12 04:10:40.06
+9ff1f1d8
+User
+[download] 56.8% of ~ 56.69MiB at 18.48MiB/s ETA 00:01 (frag 83/148)
+2025-11-12 04:10:40.06
+9ff1f1d8
+User
+[download] 56.8% of ~ 56.72MiB at 18.48MiB/s ETA 00:01 (frag 83/148)
+2025-11-12 04:10:40.06
+9ff1f1d8
+User
+[download] 56.0% of ~ 57.54MiB at 18.48MiB/s ETA 00:01 (frag 84/148)
+2025-11-12 04:10:40.07
+9ff1f1d8
+User
+[download] 57.5% of ~ 56.16MiB at 18.48MiB/s ETA 00:01 (frag 84/148)
+2025-11-12 04:10:40.07
+9ff1f1d8
+User
+[download] 57.4% of ~ 56.22MiB at 18.48MiB/s ETA 00:01 (frag 84/148)
+2025-11-12 04:10:40.07
+9ff1f1d8
+User
+[download] 57.4% of ~ 56.22MiB at 18.48MiB/s ETA 00:01 (frag 84/148)
+2025-11-12 04:10:40.08
+9ff1f1d8
+User
+[download] 57.5% of ~ 56.60MiB at 18.48MiB/s ETA 00:01 (frag 84/148)
+2025-11-12 04:10:40.08
+9ff1f1d8
+User
+[download] 57.5% of ~ 56.70MiB at 18.48MiB/s ETA 00:01 (frag 84/148)
+2025-11-12 04:10:40.10
+9ff1f1d8
+User
+[download] 59.0% of ~ 56.85MiB at 18.72MiB/s ETA 00:01 (frag 86/148)
+2025-11-12 04:10:40.10
+9ff1f1d8
+User
+[download] 59.0% of ~ 57.06MiB at 18.72MiB/s ETA 00:01 (frag 86/148)
+2025-11-12 04:10:40.11
+9ff1f1d8
+User
+[download] 60.2% of ~ 56.37MiB at 18.72MiB/s ETA 00:01 (frag 88/148)
+2025-11-12 04:10:40.11
+9ff1f1d8
+User
+[download] 60.2% of ~ 56.45MiB at 18.72MiB/s ETA 00:01 (frag 88/148)
+2025-11-12 04:10:40.11
+9ff1f1d8
+User
+[download] 59.6% of ~ 57.03MiB at 18.72MiB/s ETA 00:01 (frag 89/148)

@@ -107,6 +107,7 @@ YouTube requires cookies to bypass bot detection. To enable YouTube downloads:
 See `YOUTUBE_COOKIES_GUIDE.md` for detailed instructions.
 
 ## Recent Changes
+- 2025-11-11: **Added timeout protection** - 30s socket timeout + fragment retries to prevent downloads hanging indefinitely
 - 2025-11-11: **Removed webhook callbacks** - simplified API, no callback_url parameter or async webhooks
 - 2025-11-11: **Disabled aria2c** - using native downloader to avoid YouTube authorization errors
 - 2025-11-11: **Removed URL caching** - every download is fresh (no deduplication)
