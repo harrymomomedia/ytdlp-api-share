@@ -117,11 +117,16 @@ async def send_webhook_callback(job_id: str):
         "download_url": f"/api/download/{job_id}" if job["status"] == "completed" else None
     }
     
+    print(f"[{job_id[:8]}] Sending webhook callback to {callback_url} with status: {job['status']}")
+    start = datetime.now()
     try:
         async with httpx.AsyncClient(timeout=10.0) as client:
-            await client.post(callback_url, json=callback_data)
+            response = await client.post(callback_url, json=callback_data)
+            elapsed = (datetime.now() - start).total_seconds()
+            print(f"[{job_id[:8]}] Webhook callback sent successfully in {elapsed:.2f}s (HTTP {response.status_code})")
     except Exception as e:
-        print(f"Failed to send webhook callback to {callback_url}: {e}")
+        elapsed = (datetime.now() - start).total_seconds()
+        print(f"[{job_id[:8]}] Failed to send webhook callback after {elapsed:.2f}s: {e}")
 
 
 def download_video_sync(url: str, job_id: str):
@@ -182,14 +187,17 @@ def download_video_sync(url: str, job_id: str):
                 jobs[job_id]["error"] = "Download completed but file not found"
                 return
         
+        elapsed = (datetime.now() - start_time).total_seconds()
         jobs[job_id]["status"] = "completed"
         jobs[job_id]["file_path"] = str(final_path)
         jobs[job_id]["file_size"] = final_path.stat().st_size
         jobs[job_id]["completed_at"] = datetime.now().isoformat()
+        print(f"[{job_id[:8]}] Download completed in {elapsed:.1f}s, file ready for callback")
             
     except Exception as e:
         jobs[job_id]["status"] = "error"
         jobs[job_id]["error"] = str(e)
+        print(f"[{job_id[:8]}] Download failed: {e}")
 
 
 async def download_video(url: str, job_id: str):
