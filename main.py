@@ -91,6 +91,9 @@ def download_video_sync(url: str, job_id: str):
         jobs[job_id]["status"] = "downloading"
         output_path = DOWNLOAD_DIR / f"{job_id}.mp4"
         
+        print(f"[DEBUG] Starting download for job {job_id}, URL: {url}")
+        print(f"[DEBUG] Cookies file exists: {COOKIES_FILE.exists()}, Path: {COOKIES_FILE.absolute()}")
+        
         ydl_opts = {
             'format': 'best[height<=720]/best',
             'outtmpl': str(output_path),
@@ -99,8 +102,8 @@ def download_video_sync(url: str, job_id: str):
                 'key': 'FFmpegVideoConvertor',
                 'preferedformat': 'mp4',
             }],
-            'quiet': True,
-            'no_warnings': True,
+            'quiet': False,
+            'no_warnings': False,
             'nocheckcertificate': True,
             'age_limit': None,
             'extractor_args': {
@@ -113,6 +116,9 @@ def download_video_sync(url: str, job_id: str):
         
         if COOKIES_FILE.exists():
             ydl_opts['cookiefile'] = str(COOKIES_FILE)
+            print(f"[DEBUG] Added cookiefile to options: {COOKIES_FILE}")
+        else:
+            print(f"[DEBUG] WARNING: Cookies file not found!")
         
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=True)
