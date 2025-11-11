@@ -224,8 +224,7 @@ async def index():
 @limiter.limit("10/minute")
 async def web_download(
     request: Request,
-    url: str = Form(...),
-    username: str = Depends(verify_credentials)
+    url: str = Form(...)
 ):
     if not url:
         raise HTTPException(status_code=400, detail="URL is required")
@@ -235,7 +234,7 @@ async def web_download(
         "status": "queued",
         "url": url,
         "created_at": datetime.now().isoformat(),
-        "created_by": username
+        "created_by": "web_user"
     }
     
     await job_queue.put((job_id, url))

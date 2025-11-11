@@ -22,7 +22,7 @@ A FastAPI-based video downloader application that supports both web UI and API a
 ### Web Download
 - `POST /download` - Submit URL via form and get video file directly
   - Rate limit: 10 requests/minute
-  - Requires: HTTP Basic Auth
+  - Authentication: **Not required** (public access)
   - Body: Form data with `url` field
 
 ### API Access
@@ -44,9 +44,10 @@ A FastAPI-based video downloader application that supports both web UI and API a
   - Returns: JSON with job information
 
 ## Authentication
-Default credentials (set via environment variables):
-- Username: `BASIC_AUTH_USERNAME` (default: "admin")
-- Password: `BASIC_AUTH_PASSWORD` (default: "password123")
+- **Web Interface**: No authentication required (public access)
+- **API Endpoints**: HTTP Basic Auth required
+  - Username: `BASIC_AUTH_USERNAME` environment variable
+  - Password: `BASIC_AUTH_PASSWORD` environment variable
 
 ## Job Queue Architecture
 
@@ -112,6 +113,7 @@ YouTube throttles datacenter IPs (like cloud deployments) to ~100 KiB/s. Use a p
 **Note**: Proxy is optional but highly recommended for deployed/published apps to avoid YouTube's aggressive throttling of cloud IPs.
 
 ## Recent Changes
+- 2025-11-11: Removed authentication requirement from web interface (now public access)
 - 2025-11-11: Added HTTP/HTTPS/SOCKS5 proxy support to bypass YouTube datacenter IP throttling
 - 2025-11-11: Added concurrent fragment downloads and optimized chunk sizes for better performance
 - 2025-11-11: Implemented sequential job processing queue with asyncio.Queue
