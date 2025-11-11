@@ -225,10 +225,12 @@ async def queue_worker():
     while True:
         job_dequeued = False
         try:
+            queue_get_start = datetime.now()
             job_id, url = await job_queue.get()
+            queue_get_time = (datetime.now() - queue_get_start).total_seconds()
             job_dequeued = True
             worker_busy = True
-            print(f"[{job_id[:8]}] >>> Job dequeued from queue, starting processing now (queue size: {job_queue.qsize()})")
+            print(f"[{job_id[:8]}] >>> Job dequeued from queue after waiting {queue_get_time:.3f}s, starting processing now (queue size: {job_queue.qsize()})")
             await download_video(url, job_id)
             print(f"Job {job_id} completed (queue size: {job_queue.qsize()})")
         except asyncio.CancelledError:
@@ -313,12 +315,14 @@ async def api_create_download(
         "callback_url": download_req.callback_url
     }
     
+    queue_put_start = datetime.now()
     await job_queue.put((job_id, download_req.url))
+    queue_put_time = (datetime.now() - queue_put_start).total_seconds()
     
     # Queue position = jobs ahead of this one (including currently processing job)
     queue_position = job_queue.qsize() - 1 + (1 if worker_busy else 0)
     
-    print(f"[API] Job created: {job_id[:8]}... URL: {download_req.url[:50]}... Queue position: {queue_position}")
+    print(f"[API] Job created: {job_id[:8]}... URL: {download_req.url[:50]}... Queue position: {queue_position} (queue.put took {queue_put_time:.3f}s, worker_busy={worker_busy})")
     
     return JSONResponse({
         "job_id": job_id,
