@@ -327,11 +327,19 @@ async def api_get_download(
     job = jobs[job_id]
     
     if job["status"] == "completed":
-        file_path = job["file_path"]
+        file_path = Path(job["file_path"])
+        
+        # Check if file still exists
+        if not file_path.exists():
+            raise HTTPException(
+                status_code=410,
+                detail="File no longer available (may have been cleaned up)"
+            )
+        
         title = sanitize_filename(job.get("title", "video"))
         
         return FileResponse(
-            file_path,
+            str(file_path),
             media_type="video/mp4",
             filename=f"{title}.mp4",
             headers={"Content-Disposition": f'attachment; filename="{title}.mp4"'}
