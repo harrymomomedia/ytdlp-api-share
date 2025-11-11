@@ -95,9 +95,8 @@ def download_video_sync(url: str, job_id: str):
             'retries': 10,  # Retry up to 10 times on failures (increased from 3)
             'fragment_retries': 10,  # Retry fragments up to 10 times
             'socket_timeout': 30,  # 30 second timeout per socket operation (prevents infinite hangs)
-            # Temporarily disabled aria2c due to YouTube authorization errors
-            # 'external_downloader': 'aria2c',  # Use aria2c for multi-connection downloads
-            # 'external_downloader_args': ['--continue', '--min-split-size=1M', '--max-connection-per-server=16', '--max-concurrent-downloads=16', '--split=16'],
+            'external_downloader': 'aria2c',  # Use aria2c for multi-connection downloads
+            'external_downloader_args': ['--continue', '--min-split-size=1M', '--max-connection-per-server=4', '--max-concurrent-downloads=4', '--split=4'],
         }
         
         if COOKIES_FILE.exists():
@@ -117,7 +116,7 @@ def download_video_sync(url: str, job_id: str):
         
         # Phase 2: Download the actual video file
         download_start = datetime.now()
-        print(f"[{job_id[:8]}] PHASE 2: Starting video download with native downloader...")
+        print(f"[{job_id[:8]}] PHASE 2: Starting video download with aria2c (4-way connections)...")
         
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             ydl.download([url])
