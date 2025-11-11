@@ -99,6 +99,14 @@ def download_video_sync(url: str, job_id: str):
             }],
             'quiet': True,
             'no_warnings': True,
+            'nocheckcertificate': True,
+            'age_limit': None,
+            'extractor_args': {
+                'youtube': {
+                    'player_client': ['android', 'web'],
+                    'skip': ['hls', 'dash']
+                }
+            },
         }
         
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
