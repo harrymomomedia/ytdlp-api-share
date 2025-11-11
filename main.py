@@ -138,6 +138,8 @@ def download_video_sync(url: str, job_id: str):
             }],
             'quiet': True,
             'no_warnings': True,
+            'http_chunk_size': 10485760,  # 10MB chunks to avoid throttling
+            'concurrent_fragment_downloads': 4,  # Download 4 fragments at once
         }
         
         if COOKIES_FILE.exists():
