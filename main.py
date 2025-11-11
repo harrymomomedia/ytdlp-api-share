@@ -152,11 +152,6 @@ def download_video_sync(url: str, job_id: str):
             'retries': 3,  # Retry up to 3 times on failures
             'external_downloader': 'aria2c',  # Use aria2c for multi-connection downloads
             'external_downloader_args': ['--continue', '--min-split-size=1M', '--max-connection-per-server=16', '--max-concurrent-downloads=16', '--split=16'],
-            'extractor_args': {
-                'youtube': {
-                    'player_client': ['tv_embedded', 'android', 'web'],  # tv_embedded bypasses SABR + age restrictions, all support cookies
-                }
-            },
         }
         
         if COOKIES_FILE.exists():
