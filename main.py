@@ -135,7 +135,7 @@ def download_video_sync(url: str, job_id: str):
         jobs[job_id]["status"] = "downloading"
         output_path = DOWNLOAD_DIR / f"{job_id}.mp4"
         
-        print(f"[{job_id[:8]}] Starting download: {url}")
+        print(f"[{job_id[:8]}] Starting video processing: {url}")
         
         ydl_opts = {
             'format': 'best[height<=720]/best',
@@ -166,14 +166,27 @@ def download_video_sync(url: str, job_id: str):
             ydl_opts['proxy'] = PROXY_URL
             print(f"[{job_id[:8]}] Using proxy for download")
         
+        # Phase 1: Extract video metadata (get title, formats, URLs, etc.)
+        extraction_start = datetime.now()
+        print(f"[{job_id[:8]}] PHASE 1: Starting metadata extraction from source...")
+        
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=True)
+            info = ydl.extract_info(url, download=False)
             if info:
                 jobs[job_id]["title"] = info.get('title', 'video')
                 jobs[job_id]["duration"] = info.get('duration', 0)
+                extraction_time = (datetime.now() - extraction_start).total_seconds()
+                print(f"[{job_id[:8]}] PHASE 1 COMPLETE: Metadata extracted in {extraction_time:.1f}s - Title: {info.get('title', 'N/A')}")
         
-        download_time = (datetime.now() - start_time).total_seconds()
-        print(f"[{job_id[:8]}] Download completed in {download_time:.1f}s")
+        # Phase 2: Download the actual video file
+        download_start = datetime.now()
+        print(f"[{job_id[:8]}] PHASE 2: Starting video download with aria2c...")
+        
+        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+            ydl.download([url])
+        
+        download_time = (datetime.now() - download_start).total_seconds()
+        print(f"[{job_id[:8]}] PHASE 2 COMPLETE: Video downloaded in {download_time:.1f}s")
         
         output_without_ext = DOWNLOAD_DIR / job_id
         if output_path.exists():
@@ -220,7 +233,7 @@ async def queue_worker():
             job_id, url = await job_queue.get()
             job_dequeued = True
             worker_busy = True
-            print(f"Processing job {job_id} from queue (queue size: {job_queue.qsize()})")
+            print(f"[{job_id[:8]}] >>> Job dequeued from queue, starting processing now (queue size: {job_queue.qsize()})")
             await download_video(url, job_id)
             print(f"Job {job_id} completed (queue size: {job_queue.qsize()})")
         except asyncio.CancelledError:
