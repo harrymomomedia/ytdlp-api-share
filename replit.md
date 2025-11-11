@@ -101,17 +101,6 @@ YouTube requires cookies to bypass bot detection. To enable YouTube downloads:
 
 See `YOUTUBE_COOKIES_GUIDE.md` for detailed instructions.
 
-### Proxy Support (Bypass Datacenter IP Throttling)
-YouTube throttles datacenter IPs (like cloud deployments) to ~100 KiB/s. Use a proxy to bypass:
-1. Set environment variable `PROXY_URL` with format:
-   - HTTP: `http://username:password@proxy.example.com:8080`
-   - HTTPS: `https://username:password@proxy.example.com:8080`
-   - SOCKS5: `socks5://username:password@proxy.example.com:1080`
-2. Restart the app - downloads will automatically route through the proxy
-3. Expected speed improvement: From ~117 KiB/s to 1-10 MiB/s
-
-**Note**: Proxy is optional but highly recommended for deployed/published apps to avoid YouTube's aggressive throttling of cloud IPs.
-
 ## Recent Changes
 - 2025-11-11: Removed queue system - jobs now execute immediately with zero delay
 - 2025-11-11: Using yt-dlp intelligent client defaults (auto-selects based on cookies)
@@ -120,7 +109,6 @@ YouTube throttles datacenter IPs (like cloud deployments) to ~100 KiB/s. Use a p
 - 2025-11-11: Upgraded aria2c to 16-way connections for maximum download speed
 - 2025-11-11: Reduced retries from 10 to 3 for faster failure handling
 - 2025-11-11: Removed authentication requirement from web interface (now public access)
-- 2025-11-11: Added HTTP/HTTPS/SOCKS5 proxy support to bypass YouTube datacenter IP throttling
 - 2025-11-11: Added concurrent fragment downloads and optimized chunk sizes for better performance
 - 2025-11-11: Simplified format selector to support YouTube Shorts and regular videos
 - 2025-11-11: Added YouTube cookie authentication support for bot detection bypass
