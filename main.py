@@ -36,32 +36,8 @@ if not USERNAME or not PASSWORD:
     )
 
 jobs = {}
-job_queue = asyncio.Queue()
-worker_task = None
-worker_busy = False  # Track if worker is currently processing a job
-worker_ready = asyncio.Event()  # Signal when worker has started
 
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    # Startup
-    global worker_task
-    worker_task = asyncio.create_task(queue_worker())
-    # Wait for worker to actually start before accepting requests
-    await worker_ready.wait()
-    print("Video download queue worker initialized and ready")
-    yield
-    # Shutdown
-    if worker_task:
-        worker_task.cancel()
-        try:
-            await worker_task
-        except asyncio.CancelledError:
-            pass
-        print("Queue worker stopped")
-
-
-app = FastAPI(title="Video Downloader API", lifespan=lifespan)
+app = FastAPI(title="Video Downloader API")
 security = HTTPBasic()
 
 limiter = Limiter(key_func=get_remote_address)
@@ -213,35 +189,14 @@ def download_video_sync(url: str, job_id: str):
 
 
 async def download_video(url: str, job_id: str):
-    await asyncio.to_thread(download_video_sync, url, job_id)
-    await send_webhook_callback(job_id)
-
-
-async def queue_worker():
-    """Background worker that processes download jobs one at a time"""
-    global worker_busy
-    print("Queue worker started - processing jobs sequentially")
-    worker_ready.set()  # Signal that worker is now running
-    while True:
-        job_dequeued = False
-        try:
-            queue_get_start = datetime.now()
-            job_id, url = await job_queue.get()
-            queue_get_time = (datetime.now() - queue_get_start).total_seconds()
-            job_dequeued = True
-            worker_busy = True
-            print(f"[{job_id[:8]}] >>> Job dequeued from queue after waiting {queue_get_time:.3f}s, starting processing now (queue size: {job_queue.qsize()})")
-            await download_video(url, job_id)
-            print(f"Job {job_id} completed (queue size: {job_queue.qsize()})")
-        except asyncio.CancelledError:
-            print("Queue worker cancelled")
-            raise
-        except Exception as e:
-            print(f"Error in queue worker: {e}")
-        finally:
-            worker_busy = False
-            if job_dequeued:
-                job_queue.task_done()
+    """Download video and send webhook callback"""
+    try:
+        print(f"[{job_id[:8]}] Starting video processing immediately")
+        await asyncio.to_thread(download_video_sync, url, job_id)
+        await send_webhook_callback(job_id)
+        print(f"[{job_id[:8]}] Job completed successfully")
+    except Exception as e:
+        print(f"[{job_id[:8]}] Job failed: {e}")
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -261,16 +216,16 @@ async def web_download(
     
     job_id = str(uuid.uuid4())
     jobs[job_id] = {
-        "status": "queued",
+        "status": "downloading",
         "url": url,
         "created_at": datetime.now().isoformat(),
         "created_by": "web_user"
     }
     
-    await job_queue.put((job_id, url))
+    # Start download immediately in background
+    asyncio.create_task(download_video(url, job_id))
     
-    # Wait up to 10 minutes for download to complete (handles queuing and long downloads)
-    # For very long videos, users should use the API endpoint instead
+    # Wait up to 10 minutes for download to complete
     max_wait = 600
     elapsed = 0
     while elapsed < max_wait:
@@ -308,27 +263,22 @@ async def api_create_download(
     
     job_id = str(uuid.uuid4())
     jobs[job_id] = {
-        "status": "queued",
+        "status": "downloading",
         "url": download_req.url,
         "created_at": datetime.now().isoformat(),
         "created_by": username,
         "callback_url": download_req.callback_url
     }
     
-    queue_put_start = datetime.now()
-    await job_queue.put((job_id, download_req.url))
-    queue_put_time = (datetime.now() - queue_put_start).total_seconds()
+    # Start download immediately in background
+    asyncio.create_task(download_video(download_req.url, job_id))
     
-    # Queue position = jobs ahead of this one (including currently processing job)
-    queue_position = job_queue.qsize() - 1 + (1 if worker_busy else 0)
-    
-    print(f"[API] Job created: {job_id[:8]}... URL: {download_req.url[:50]}... Queue position: {queue_position} (queue.put took {queue_put_time:.3f}s, worker_busy={worker_busy})")
+    print(f"[API] Job created and started immediately: {job_id[:8]}... URL: {download_req.url[:50]}...")
     
     return JSONResponse({
         "job_id": job_id,
-        "status": "queued",
-        "message": "Download job created successfully",
-        "queue_position": queue_position,
+        "status": "downloading",
+        "message": "Download started successfully",
         "callback_url": download_req.callback_url
     })
 

@@ -49,27 +49,27 @@ A FastAPI-based video downloader application that supports both web UI and API a
   - Username: `BASIC_AUTH_USERNAME` environment variable
   - Password: `BASIC_AUTH_PASSWORD` environment variable
 
-## Job Queue Architecture
+## Job Processing
 
-The application uses a sequential job processing queue to handle concurrent download requests:
+The application processes download jobs immediately upon request:
 
 ### How It Works
-- **Single Worker**: One background worker processes jobs sequentially (one at a time)
-- **Queue System**: Built with `asyncio.Queue` for thread-safe job management
-- **Automatic Queuing**: Multiple simultaneous webhook requests are automatically queued
-- **Status Tracking**: Jobs transition through states: `queued` → `downloading` → `completed`/`error`
+- **Immediate Execution**: Jobs start processing instantly when created (no queue delay)
+- **Background Processing**: Downloads run in background using asyncio tasks
+- **Status Tracking**: Jobs transition through states: `downloading` → `completed`/`error`
+- **Concurrent Downloads**: Multiple jobs can run simultaneously
 
 ### API Benefits
-- **Queue Position**: API response includes `queue_position` showing jobs ahead
+- **Instant Start**: No waiting in queue - downloads begin immediately
 - **Webhook Callbacks**: Notified automatically when job completes (no polling needed)
-- **Resource Efficient**: Prevents system overload by processing one download at a time
+- **Parallel Processing**: Handle multiple downloads at once for better throughput
 
 ### Web Form Limitations
 - **Timeout**: Web form endpoint waits up to 10 minutes for completion
-- **Recommendation**: For very long videos or during heavy queue times, use the API endpoint instead
+- **Recommendation**: For very long videos, use the API endpoint with webhook callback
 
 ### Memory Persistence
-- **In-Memory Storage**: Job queue and status stored in application memory
+- **In-Memory Storage**: Job status stored in application memory
 - **Not Persistent**: Jobs are lost on app restart (by design for simplicity)
 - **Production Note**: For persistent job tracking, consider adding database storage
 
@@ -113,17 +113,15 @@ YouTube throttles datacenter IPs (like cloud deployments) to ~100 KiB/s. Use a p
 **Note**: Proxy is optional but highly recommended for deployed/published apps to avoid YouTube's aggressive throttling of cloud IPs.
 
 ## Recent Changes
+- 2025-11-11: Removed queue system - jobs now execute immediately with zero delay
 - 2025-11-11: Using yt-dlp intelligent client defaults (auto-selects based on cookies)
 - 2025-11-11: Removed throttle detection to eliminate 12-minute extraction delays
-- 2025-11-11: Fixed queue worker race condition - jobs now process immediately (no 2-minute delay)
 - 2025-11-11: Added detailed webhook callback logging with timing metrics
 - 2025-11-11: Upgraded aria2c to 16-way connections for maximum download speed
 - 2025-11-11: Reduced retries from 10 to 3 for faster failure handling
 - 2025-11-11: Removed authentication requirement from web interface (now public access)
 - 2025-11-11: Added HTTP/HTTPS/SOCKS5 proxy support to bypass YouTube datacenter IP throttling
 - 2025-11-11: Added concurrent fragment downloads and optimized chunk sizes for better performance
-- 2025-11-11: Implemented sequential job processing queue with asyncio.Queue
-- 2025-11-11: Added queue position tracking for API responses
 - 2025-11-11: Simplified format selector to support YouTube Shorts and regular videos
 - 2025-11-11: Added YouTube cookie authentication support for bot detection bypass
 - 2025-11-07: Initial project setup with FastAPI, yt-dlp, and web UI
