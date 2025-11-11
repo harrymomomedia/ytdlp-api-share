@@ -139,8 +139,10 @@ def download_video_sync(url: str, job_id: str):
             }],
             'quiet': False,  # Show download progress
             'no_warnings': False,  # Show warnings to debug issues
-            'http_chunk_size': 10485760,  # 10MB chunks to avoid throttling
-            'concurrent_fragment_downloads': 4,  # Download 4 fragments at once
+            'http_chunk_size': 10485760,  # 10MB chunks
+            'concurrent_fragment_downloads': 8,  # Download 8 fragments at once for better speed
+            'throttledratelimit': 102400,  # 100KB/s - re-extract if speed drops below this
+            'retries': 10,  # Retry up to 10 times on failures
         }
         
         if COOKIES_FILE.exists():
