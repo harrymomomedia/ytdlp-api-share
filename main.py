@@ -39,6 +39,7 @@ jobs = {}
 job_queue = asyncio.Queue()
 worker_task = None
 worker_busy = False  # Track if worker is currently processing a job
+worker_ready = asyncio.Event()  # Signal when worker has started
 
 
 @asynccontextmanager
@@ -46,7 +47,9 @@ async def lifespan(app: FastAPI):
     # Startup
     global worker_task
     worker_task = asyncio.create_task(queue_worker())
-    print("Video download queue worker initialized")
+    # Wait for worker to actually start before accepting requests
+    await worker_ready.wait()
+    print("Video download queue worker initialized and ready")
     yield
     # Shutdown
     if worker_task:
@@ -198,6 +201,7 @@ async def queue_worker():
     """Background worker that processes download jobs one at a time"""
     global worker_busy
     print("Queue worker started - processing jobs sequentially")
+    worker_ready.set()  # Signal that worker is now running
     while True:
         job_dequeued = False
         try:
