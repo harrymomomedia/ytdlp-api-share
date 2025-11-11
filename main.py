@@ -143,6 +143,8 @@ def download_video_sync(url: str, job_id: str):
             'concurrent_fragment_downloads': 8,  # Download 8 fragments at once for better speed
             'throttledratelimit': 102400,  # 100KB/s - re-extract if speed drops below this
             'retries': 10,  # Retry up to 10 times on failures
+            'external_downloader': 'aria2c',  # Use aria2c for multi-connection downloads
+            'external_downloader_args': ['-c', '-j', '8', '-x', '8', '-s', '8', '-k', '1M'],  # aria2c: 8 connections, split into 8 parts
         }
         
         if COOKIES_FILE.exists():
