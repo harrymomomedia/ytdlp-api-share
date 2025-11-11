@@ -284,6 +284,8 @@ async def api_create_download(
     # Queue position = jobs ahead of this one (including currently processing job)
     queue_position = job_queue.qsize() - 1 + (1 if worker_busy else 0)
     
+    print(f"[API] Job created: {job_id[:8]}... URL: {download_req.url[:50]}... Queue position: {queue_position}")
+    
     return JSONResponse({
         "job_id": job_id,
         "status": "queued",
