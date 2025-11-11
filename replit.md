@@ -113,12 +113,16 @@ YouTube throttles datacenter IPs (like cloud deployments) to ~100 KiB/s. Use a p
 **Note**: Proxy is optional but highly recommended for deployed/published apps to avoid YouTube's aggressive throttling of cloud IPs.
 
 ## Recent Changes
+- 2025-11-11: Removed throttle detection to eliminate 12-minute extraction delays
+- 2025-11-11: Fixed queue worker race condition - jobs now process immediately (no 2-minute delay)
+- 2025-11-11: Added detailed webhook callback logging with timing metrics
+- 2025-11-11: Upgraded aria2c to 16-way connections for maximum download speed
+- 2025-11-11: Reduced retries from 10 to 3 for faster failure handling
 - 2025-11-11: Removed authentication requirement from web interface (now public access)
 - 2025-11-11: Added HTTP/HTTPS/SOCKS5 proxy support to bypass YouTube datacenter IP throttling
 - 2025-11-11: Added concurrent fragment downloads and optimized chunk sizes for better performance
 - 2025-11-11: Implemented sequential job processing queue with asyncio.Queue
 - 2025-11-11: Added queue position tracking for API responses
-- 2025-11-11: Fixed worker lifecycle management with proper shutdown handling
 - 2025-11-11: Simplified format selector to support YouTube Shorts and regular videos
 - 2025-11-11: Added YouTube cookie authentication support for bot detection bypass
 - 2025-11-07: Initial project setup with FastAPI, yt-dlp, and web UI
