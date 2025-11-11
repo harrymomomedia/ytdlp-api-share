@@ -1,6 +1,7 @@
 import os
 import secrets
 import uuid
+import re
 from pathlib import Path
 from typing import Optional
 import asyncio
@@ -67,6 +68,17 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 class DownloadRequest(BaseModel):
     url: str
     callback_url: Optional[str] = None
+
+
+def sanitize_filename(filename: str) -> str:
+    """Remove non-ASCII characters from filename for HTTP headers"""
+    # Remove non-ASCII characters
+    ascii_filename = filename.encode('ascii', 'ignore').decode('ascii')
+    # Remove any remaining problematic characters
+    ascii_filename = re.sub(r'[^\w\s-]', '', ascii_filename)
+    # Collapse multiple spaces
+    ascii_filename = re.sub(r'\s+', ' ', ascii_filename).strip()
+    return ascii_filename if ascii_filename else "video"
 
 
 def verify_credentials(credentials: HTTPBasicCredentials = Depends(security)):
@@ -238,7 +250,7 @@ async def web_download(
         raise HTTPException(status_code=408, detail="Download timeout")
     
     file_path = jobs[job_id]["file_path"]
-    title = jobs[job_id].get("title", "video")
+    title = sanitize_filename(jobs[job_id].get("title", "video"))
     
     return FileResponse(
         file_path,
@@ -295,7 +307,7 @@ async def api_get_download(
     
     if job["status"] == "completed":
         file_path = job["file_path"]
-        title = job.get("title", "video")
+        title = sanitize_filename(job.get("title", "video"))
         
         return FileResponse(
             file_path,
