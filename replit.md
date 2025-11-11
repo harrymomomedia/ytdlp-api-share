@@ -113,6 +113,7 @@ YouTube throttles datacenter IPs (like cloud deployments) to ~100 KiB/s. Use a p
 **Note**: Proxy is optional but highly recommended for deployed/published apps to avoid YouTube's aggressive throttling of cloud IPs.
 
 ## Recent Changes
+- 2025-11-11: Optimized to use web client only for faster extraction while maintaining cookie support
 - 2025-11-11: Removed throttle detection to eliminate 12-minute extraction delays
 - 2025-11-11: Fixed queue worker race condition - jobs now process immediately (no 2-minute delay)
 - 2025-11-11: Added detailed webhook callback logging with timing metrics
