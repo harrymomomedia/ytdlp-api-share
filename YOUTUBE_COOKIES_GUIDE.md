@@ -12,7 +12,11 @@ YouTube has bot detection that blocks automated downloads. To bypass this, you n
    - Chrome: [Get cookies.txt LOCALLY](https://chrome.google.com/webstore/detail/get-cookiestxt-locally/cclelndahbckbenkjhflpdbgdldlbecc)
    - Firefox: [cookies.txt](https://addons.mozilla.org/en-US/firefox/addon/cookies-txt/)
 
-2. **Export cookies in incognito/private mode (important!):**
+2. **Enable extension in incognito/private mode:**
+   - **Chrome:** Go to `chrome://extensions/`, find "Get cookies.txt LOCALLY", click "Details", enable "Allow in Incognito"
+   - **Firefox:** Extensions work in private mode by default
+
+3. **Export cookies in incognito/private mode (important!):**
    - Open a **new incognito/private window**
    - Go to `https://www.youtube.com` and log in (if you want to download age-restricted content)
    - Navigate to `https://www.youtube.com/robots.txt` in the **same tab**
@@ -20,11 +24,11 @@ YouTube has bot detection that blocks automated downloads. To bypass this, you n
    - Save the file as `youtube_cookies.txt`
    - **Close the incognito window immediately** (this prevents cookie rotation)
 
-3. **Upload to Replit:**
+4. **Upload to Replit:**
    - In the Replit file browser, click the "Upload file" button
    - Upload the `youtube_cookies.txt` file to the **root directory** of your project
 
-4. **Restart the app:**
+5. **Restart the app:**
    - Stop and restart the workflow
    - The app will now use your cookies automatically
 
