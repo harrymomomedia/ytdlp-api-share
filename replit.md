@@ -10,9 +10,8 @@ A FastAPI-based video downloader application that supports both web UI and API a
 - Rate limiting to prevent abuse
 - MP4 format output optimized for file size
 - Job-based download system with status tracking
-- Webhook callback support for async notifications
-- Sequential job processing queue (one download at a time)
-- Automatic queue management for concurrent requests
+- Synchronous API for fast, reliable downloads (prevents YouTube throttling)
+- Concurrent job processing (up to 20 simultaneous downloads)
 
 ## API Endpoints
 
@@ -26,12 +25,13 @@ A FastAPI-based video downloader application that supports both web UI and API a
   - Body: Form data with `url` field
 
 ### API Access
-- `POST /api/download` - Create download job
+- `POST /api/download` - Create download job and wait for completion (synchronous)
   - Rate limit: 20 requests/minute
   - Requires: HTTP Basic Auth
-  - Body: JSON `{"url": "video_url", "callback_url": "optional_webhook_url"}`
-  - Returns: `{"job_id": "...", "status": "queued"}`
-  - If callback_url provided, system will POST completion status to that URL
+  - Body: JSON `{"url": "video_url"}`
+  - **Behavior**: Waits up to 10 minutes for download to complete (prevents YouTube throttling)
+  - Returns: `{"job_id": "...", "status": "completed", "title": "...", "download_url": "/api/download/{job_id}", ...}`
+  - **Fast extraction**: 10-20 seconds for YouTube videos (vs 180+ seconds with async pattern)
 
 - `GET /api/download/{job_id}` - Get video file or job status
   - Rate limit: 30 requests/minute
@@ -51,22 +51,25 @@ A FastAPI-based video downloader application that supports both web UI and API a
 
 ## Job Processing
 
-The application processes download jobs immediately upon request:
+The application uses a **synchronous** processing model for fast, reliable downloads:
 
 ### How It Works
 - **Immediate Execution**: Jobs start processing instantly when created (no queue delay)
-- **Background Processing**: Downloads run in background using asyncio tasks
+- **Thread Pool**: Downloads run in ThreadPoolExecutor with 20 concurrent workers
+- **Synchronous Wait**: Both web form and API keep HTTP connection alive while polling job status
 - **Status Tracking**: Jobs transition through states: `downloading` → `completed`/`error`
-- **Concurrent Downloads**: Multiple jobs can run simultaneously
+- **Concurrent Downloads**: Up to 20 jobs can run simultaneously
 
-### API Benefits
-- **Instant Start**: No waiting in queue - downloads begin immediately
-- **Webhook Callbacks**: Notified automatically when job completes (no polling needed)
-- **Parallel Processing**: Handle multiple downloads at once for better throughput
+### Why Synchronous?
+YouTube aggressively throttles datacenter IPs (like Replit servers). Keeping the HTTP connection alive while polling prevents this throttling:
+- **Synchronous (connection alive)**: 10-20 seconds extraction time
+- **Async (immediate return)**: 180+ seconds extraction time
 
-### Web Form Limitations
-- **Timeout**: Web form endpoint waits up to 10 minutes for completion
-- **Recommendation**: For very long videos, use the API endpoint with webhook callback
+### API Behavior
+- **POST /api/download**: Waits for completion (up to 10 minutes), returns result when done
+- **Fast extraction**: Same performance as web form (10-20 seconds for YouTube)
+- **Simple integration**: No polling needed - one request, one response
+- **Timeout**: Returns 408 error if download exceeds 10 minutes
 
 ### Memory Persistence
 - **In-Memory Storage**: Job status stored in application memory
@@ -78,7 +81,7 @@ The application processes download jobs immediately upon request:
 - Video Download: yt-dlp
 - Video Processing: ffmpeg
 - Rate Limiting: slowapi
-- Job Queue: asyncio.Queue
+- Job Execution: ThreadPoolExecutor (20 workers)
 - Storage: /tmp/downloads
 
 ## Project Structure
@@ -102,6 +105,9 @@ YouTube requires cookies to bypass bot detection. To enable YouTube downloads:
 See `YOUTUBE_COOKIES_GUIDE.md` for detailed instructions.
 
 ## Recent Changes
+- 2025-11-11: **Converted /api/download to synchronous pattern** - waits for completion (10-20s extraction vs 180+s async)
+- 2025-11-11: Increased ThreadPoolExecutor from 10 to 20 workers for better concurrency
+- 2025-11-11: Removed test endpoints (/api/download-noauth, /api/download-wait)
 - 2025-11-11: Removed queue system - jobs now execute immediately with zero delay
 - 2025-11-11: Using yt-dlp intelligent client defaults (auto-selects based on cookies)
 - 2025-11-11: Removed throttle detection to eliminate 12-minute extraction delays

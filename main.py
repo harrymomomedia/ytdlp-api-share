@@ -36,7 +36,7 @@ if not USERNAME or not PASSWORD:
     )
 
 jobs = {}
-executor = ThreadPoolExecutor(max_workers=10)  # Thread pool for immediate job execution
+executor = ThreadPoolExecutor(max_workers=20)  # Thread pool for concurrent downloads
 
 app = FastAPI(title="Video Downloader API")
 security = HTTPBasic()
@@ -261,6 +261,7 @@ async def api_create_download(
     download_req: DownloadRequest,
     username: str = Depends(verify_credentials)
 ):
+    """Create download job and wait for completion (synchronous for fast YouTube extraction)"""
     if not download_req.url:
         raise HTTPException(status_code=400, detail="URL is required")
     
@@ -281,106 +282,33 @@ async def api_create_download(
     executor.submit(download_and_callback, download_req.url, job_id)
     print(f"[API] Job submitted to executor: {job_id[:8]}...")
     
-    return JSONResponse({
-        "job_id": job_id,
-        "status": "downloading",
-        "message": "Download started successfully",
-        "callback_url": download_req.callback_url
-    })
-
-
-@app.post("/api/download-noauth")
-@limiter.limit("20/minute")
-async def api_create_download_noauth(
-    request: Request,
-    download_req: DownloadRequest
-):
-    """TEST ENDPOINT: Same as /api/download but without authentication to test if auth causes throttling"""
-    if not download_req.url:
-        raise HTTPException(status_code=400, detail="URL is required")
-    
-    job_id = str(uuid.uuid4())
-    
-    print(f"[API-NOAUTH] Creating job: {job_id[:8]}... URL: {download_req.url[:50]}...")
-    
-    jobs[job_id] = {
-        "status": "downloading",
-        "url": download_req.url,
-        "created_at": datetime.now().isoformat(),
-        "created_by": "test_user",
-        "callback_url": download_req.callback_url
-    }
-    
-    print(f"[API-NOAUTH] Submitting to executor...")
-    # Start download immediately in background thread
-    executor.submit(download_and_callback, download_req.url, job_id)
-    print(f"[API-NOAUTH] Job submitted to executor: {job_id[:8]}...")
-    
-    return JSONResponse({
-        "job_id": job_id,
-        "status": "downloading",
-        "message": "Download started successfully (no auth test)",
-        "callback_url": download_req.callback_url
-    })
-
-
-@app.post("/api/download-wait")
-@limiter.limit("20/minute")
-async def api_create_download_wait(
-    request: Request,
-    download_req: DownloadRequest
-):
-    """TEST ENDPOINT: Exactly like web form - waits and polls for completion"""
-    if not download_req.url:
-        raise HTTPException(status_code=400, detail="URL is required")
-    
-    job_id = str(uuid.uuid4())
-    
-    print(f"[API-WAIT] Creating job: {job_id[:8]}... URL: {download_req.url[:50]}...")
-    
-    jobs[job_id] = {
-        "status": "downloading",
-        "url": download_req.url,
-        "created_at": datetime.now().isoformat(),
-        "created_by": "test_user",
-        "callback_url": download_req.callback_url
-    }
-    
-    print(f"[API-WAIT] Submitting to executor...")
-    # Start download immediately in background thread (SAME AS WEB FORM)
-    executor.submit(download_and_callback, download_req.url, job_id)
-    print(f"[API-WAIT] Job submitted to executor: {job_id[:8]}...")
-    
-    # Wait up to 10 minutes for download to complete (SAME AS WEB FORM)
+    # Wait up to 10 minutes for download to complete (prevents YouTube throttling)
     max_wait = 600
     elapsed = 0
     while elapsed < max_wait:
         if jobs[job_id]["status"] in ["completed", "error"]:
             break
-        await asyncio.sleep(1)  # ← POLLING LOOP LIKE WEB FORM
+        await asyncio.sleep(1)
         elapsed += 1
     
     if jobs[job_id]["status"] == "error":
-        return JSONResponse({
-            "job_id": job_id,
-            "status": "error",
-            "error": jobs[job_id].get("error", "Download failed")
-        }, status_code=500)
+        raise HTTPException(
+            status_code=500,
+            detail=jobs[job_id].get("error", "Download failed")
+        )
     
     if jobs[job_id]["status"] != "completed":
-        return JSONResponse({
-            "job_id": job_id,
-            "status": "timeout",
-            "error": "Download timeout"
-        }, status_code=408)
+        raise HTTPException(status_code=408, detail="Download timeout")
     
-    # Return success with download URL
+    # Return success with download information
     return JSONResponse({
         "job_id": job_id,
         "status": "completed",
         "title": jobs[job_id].get("title"),
+        "duration": jobs[job_id].get("duration"),
+        "file_size": jobs[job_id].get("file_size"),
         "download_url": f"/api/download/{job_id}",
-        "file_size": jobs[job_id].get("file_size")
+        "completed_at": jobs[job_id].get("completed_at")
     })
 
 
