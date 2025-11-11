@@ -4,6 +4,7 @@ import uuid
 import re
 from pathlib import Path
 from typing import Optional
+from concurrent.futures import ThreadPoolExecutor
 import asyncio
 from datetime import datetime
 from contextlib import asynccontextmanager
@@ -35,6 +36,7 @@ if not USERNAME or not PASSWORD:
     )
 
 jobs = {}
+executor = ThreadPoolExecutor(max_workers=10)  # Thread pool for immediate job execution
 
 app = FastAPI(title="Video Downloader API")
 security = HTTPBasic()
@@ -183,12 +185,13 @@ def download_video_sync(url: str, job_id: str):
         print(f"[{job_id[:8]}] Download failed: {e}")
 
 
-async def download_video(url: str, job_id: str):
-    """Download video and send webhook callback"""
+def download_and_callback(url: str, job_id: str):
+    """Download video and send webhook callback (runs in thread)"""
     try:
-        print(f"[{job_id[:8]}] Starting video processing immediately")
-        await asyncio.to_thread(download_video_sync, url, job_id)
-        await send_webhook_callback(job_id)
+        print(f"[{job_id[:8]}] Starting video processing immediately (in thread)")
+        download_video_sync(url, job_id)
+        # Send webhook callback synchronously in thread
+        asyncio.run(send_webhook_callback(job_id))
         print(f"[{job_id[:8]}] Job completed successfully")
     except Exception as e:
         print(f"[{job_id[:8]}] Job failed: {e}")
@@ -217,8 +220,8 @@ async def web_download(
         "created_by": "web_user"
     }
     
-    # Start download immediately in background
-    asyncio.create_task(download_video(url, job_id))
+    # Start download immediately in background thread
+    executor.submit(download_and_callback, url, job_id)
     
     # Wait up to 10 minutes for download to complete
     max_wait = 600
@@ -265,8 +268,8 @@ async def api_create_download(
         "callback_url": download_req.callback_url
     }
     
-    # Start download immediately in background
-    asyncio.create_task(download_video(download_req.url, job_id))
+    # Start download immediately in background thread
+    executor.submit(download_and_callback, download_req.url, job_id)
     
     print(f"[API] Job created and started immediately: {job_id[:8]}... URL: {download_req.url[:50]}...")
     
