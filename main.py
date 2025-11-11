@@ -105,9 +105,6 @@ def download_video_sync(url: str, job_id: str):
         
         if COOKIES_FILE.exists():
             ydl_opts['cookiefile'] = str(COOKIES_FILE.absolute())
-            print(f"Using cookies from: {COOKIES_FILE.absolute()}")
-        else:
-            print(f"WARNING: Cookies file not found at {COOKIES_FILE.absolute()}")
         
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=True)
