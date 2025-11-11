@@ -92,7 +92,7 @@ def download_video_sync(url: str, job_id: str):
         output_path = DOWNLOAD_DIR / f"{job_id}.mp4"
         
         ydl_opts = {
-            'format': 'bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720]/bestvideo[height<=720]+bestaudio/best',
+            'format': 'best[height<=720]/best',
             'outtmpl': str(output_path),
             'merge_output_format': 'mp4',
             'postprocessors': [{
@@ -101,14 +101,6 @@ def download_video_sync(url: str, job_id: str):
             }],
             'quiet': True,
             'no_warnings': True,
-            'nocheckcertificate': True,
-            'age_limit': None,
-            'extractor_args': {
-                'youtube': {
-                    'player_client': ['android', 'web'],
-                    'skip': ['hls', 'dash']
-                }
-            },
         }
         
         if COOKIES_FILE.exists():
