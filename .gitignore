@@ -43,5 +43,8 @@ Thumbs.db
 *.tmp
 *.log
 
+# YouTube cookies (contains sensitive session data)
+youtube_cookies.txt
+
 # UV
 uv.lock

@@ -63,7 +63,16 @@ Default credentials (set via environment variables):
 └── replit.md           # This file
 ```
 
+## YouTube Bot Detection Fix
+YouTube requires cookies to bypass bot detection. To enable YouTube downloads:
+1. Export your browser cookies following the guide in `YOUTUBE_COOKIES_GUIDE.md`
+2. Upload `youtube_cookies.txt` to the project root directory
+3. Restart the app - it will automatically use the cookies
+
+See `YOUTUBE_COOKIES_GUIDE.md` for detailed instructions.
+
 ## Recent Changes
+- 2025-11-11: Added YouTube cookie authentication support for bot detection bypass
 - 2025-11-07: Initial project setup with FastAPI, yt-dlp, and web UI
 - 2025-11-07: Added API endpoints for webhook/programmatic access
 - 2025-11-07: Implemented HTTP Basic Auth and rate limiting

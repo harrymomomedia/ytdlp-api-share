@@ -28,6 +28,8 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 DOWNLOAD_DIR = Path("/tmp/downloads")
 DOWNLOAD_DIR.mkdir(exist_ok=True)
 
+COOKIES_FILE = Path("youtube_cookies.txt")
+
 USERNAME = os.getenv("BASIC_AUTH_USERNAME")
 PASSWORD = os.getenv("BASIC_AUTH_PASSWORD")
 
@@ -108,6 +110,9 @@ def download_video_sync(url: str, job_id: str):
                 }
             },
         }
+        
+        if COOKIES_FILE.exists():
+            ydl_opts['cookiefile'] = str(COOKIES_FILE)
         
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=True)
