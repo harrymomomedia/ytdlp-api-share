@@ -260,6 +260,9 @@ async def api_create_download(
         raise HTTPException(status_code=400, detail="URL is required")
     
     job_id = str(uuid.uuid4())
+    
+    print(f"[API] Creating job: {job_id[:8]}... URL: {download_req.url[:50]}...")
+    
     jobs[job_id] = {
         "status": "downloading",
         "url": download_req.url,
@@ -268,10 +271,10 @@ async def api_create_download(
         "callback_url": download_req.callback_url
     }
     
+    print(f"[API] Submitting to executor...")
     # Start download immediately in background thread
     executor.submit(download_and_callback, download_req.url, job_id)
-    
-    print(f"[API] Job created and started immediately: {job_id[:8]}... URL: {download_req.url[:50]}...")
+    print(f"[API] Job submitted to executor: {job_id[:8]}...")
     
     return JSONResponse({
         "job_id": job_id,
