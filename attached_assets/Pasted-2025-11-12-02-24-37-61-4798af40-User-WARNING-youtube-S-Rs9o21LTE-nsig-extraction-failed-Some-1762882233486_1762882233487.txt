@@ -1,0 +1,148 @@
+2025-11-12 02:24:37.61
+4798af40
+User
+WARNING: [youtube] S_Rs9o21LTE: nsig extraction failed: Some formats may be missing
+2025-11-12 02:24:37.61
+4798af40
+User
+n = V8hqlCKrBBBp_hFh ; player = https://www.youtube.com/s/player/19712d96/player_ias.vflset/en_US/base.js
+2025-11-12 02:24:37.61
+4798af40
+User
+Please report this issue on https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using yt-dlp -U
+2025-11-12 02:25:18.41
+4798af40
+User
+WARNING: [youtube] S_Rs9o21LTE: nsig extraction failed: Some formats may be missing
+2025-11-12 02:25:18.41
+4798af40
+User
+n = Cqj97jDil86IumUP ; player = https://www.youtube.com/s/player/19712d96/player_ias.vflset/en_US/base.js
+2025-11-12 02:25:18.41
+4798af40
+User
+Please report this issue on https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using yt-dlp -U
+2025-11-12 02:25:59.91
+4798af40
+User
+WARNING: [youtube] S_Rs9o21LTE: nsig extraction failed: Some formats may be missing
+2025-11-12 02:25:59.91
+4798af40
+User
+n = 0BfAzUcSxQmdl2U7 ; player = https://www.youtube.com/s/player/19712d96/player_ias.vflset/en_US/base.js
+2025-11-12 02:25:59.91
+4798af40
+User
+Please report this issue on https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using yt-dlp -U
+2025-11-12 02:25:59.91
+4798af40
+User
+WARNING: [youtube] S_Rs9o21LTE: Some web_safari client https formats have been skipped as they are missing a url. YouTube is forcing SABR streaming for this client. See https://github.com/yt-dlp/yt-dlp/issues/12482 for more details
+2025-11-12 02:26:41.21
+4798af40
+User
+n = Rj3BTD2bxrlFKhwI ; player = https://www.youtube.com/s/player/19712d96/player_ias.vflset/en_US/base.js
+2025-11-12 02:26:41.21
+4798af40
+User
+Please report this issue on https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using yt-dlp -U
+2025-11-12 02:26:41.22
+4798af40
+User
+[youtube] S_Rs9o21LTE: Downloading m3u8 information
+2025-11-12 02:26:51.21
+4798af40
+User
+[youtube] Extracting URL: https://www.youtube.com/shorts/S_Rs9o21LTE
+2025-11-12 02:26:51.21
+4798af40
+User
+[a5949d1d] PHASE 1 COMPLETE: Metadata extracted in 181.6s - Title: This is how fast things can go wrong in a Hellcat 🚘😭
+2025-11-12 02:26:51.21
+4798af40
+User
+[a5949d1d] PHASE 2: Starting video download with aria2c...
+2025-11-12 02:26:51.21
+4798af40
+User
+[youtube] S_Rs9o21LTE: Downloading webpage
+2025-11-12 02:26:56.91
+4798af40
+User
+[youtube] S_Rs9o21LTE: Downloading tv client config
+2025-11-12 02:26:59.42
+4798af40
+User
+[youtube] S_Rs9o21LTE: Downloading tv player API JSON
+2025-11-12 02:27:01.01
+4798af40
+User
+[youtube] S_Rs9o21LTE: Downloading web safari player API JSON
+2025-11-12 02:27:02.12
+4798af40
+User
+[youtube] S_Rs9o21LTE: Downloading player 19712d96-main
+2025-11-12 02:27:43.61
+4798af40
+User
+WARNING: [youtube] Falling back to generic n function search
+2025-11-12 02:27:43.61
+4798af40
+User
+player = https://www.youtube.com/s/player/19712d96/player_ias.vflset/en_US/base.js
+2025-11-12 02:27:45.71
+4798af40
+User
+WARNING: [youtube] S_Rs9o21LTE: nsig extraction failed: Some formats may be missing
+2025-11-12 02:27:45.71
+4798af40
+User
+n = lFVVgNxQHcMTDIhY ; player = https://www.youtube.com/s/player/19712d96/player_ias.vflset/en_US/base.js
+2025-11-12 02:27:45.71
+4798af40
+User
+Please report this issue on https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using yt-dlp -U
+2025-11-12 02:28:29.01
+4798af40
+User
+WARNING: [youtube] S_Rs9o21LTE: nsig extraction failed: Some formats may be missing
+2025-11-12 02:28:29.01
+4798af40
+User
+n = Qp6BU-l9mtzY1Pwg ; player = https://www.youtube.com/s/player/19712d96/player_ias.vflset/en_US/base.js
+2025-11-12 02:28:29.01
+4798af40
+User
+Please report this issue on https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using yt-dlp -U
+2025-11-12 02:29:10.71
+4798af40
+User
+WARNING: [youtube] S_Rs9o21LTE: nsig extraction failed: Some formats may be missing
+2025-11-12 02:29:10.71
+4798af40
+User
+n = zA3-WPyQTB1nnhGx ; player = https://www.youtube.com/s/player/19712d96/player_ias.vflset/en_US/base.js
+2025-11-12 02:29:10.71
+4798af40
+User
+Please report this issue on https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using yt-dlp -U
+2025-11-12 02:29:10.71
+4798af40
+User
+WARNING: [youtube] S_Rs9o21LTE: Some web_safari client https formats have been skipped as they are missing a url. YouTube is forcing SABR streaming for this client. See https://github.com/yt-dlp/yt-dlp/issues/12482 for more details
+2025-11-12 02:29:52.31
+4798af40
+User
+WARNING: [youtube] S_Rs9o21LTE: nsig extraction failed: Some formats may be missing
+2025-11-12 02:29:52.31
+4798af40
+User
+n = 7BabiPz4Qt3BIjoX ; player = https://www.youtube.com/s/player/19712d96/player_ias.vflset/en_US/base.js
+2025-11-12 02:29:52.31
+4798af40
+User
+WARNING: [youtube] S_Rs9o21LTE: Some web client https formats have been skipped as they are missing a url. YouTube is forcing SABR streaming for this client. See https://github.com/yt-dlp/yt-dlp/issues/12482 for more details
+2025-11-12 02:29:52.41
+4798af40
+User
+[youtube] S_Rs9o21LTE: Downloading m3u8 information
