@@ -9,7 +9,6 @@ import asyncio
 from datetime import datetime
 from contextlib import asynccontextmanager
 from pydantic import BaseModel
-import httpx
 
 from fastapi import FastAPI, HTTPException, Depends, status, Request, Form
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
@@ -19,7 +18,6 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 import yt_dlp
-import aiofiles
 
 DOWNLOAD_DIR = Path("/tmp/downloads")
 DOWNLOAD_DIR.mkdir(exist_ok=True)
@@ -48,7 +46,6 @@ app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 class DownloadRequest(BaseModel):
     url: str
-    callback_url: Optional[str] = None
 
 
 def sanitize_filename(filename: str) -> str:
@@ -73,37 +70,6 @@ def verify_credentials(credentials: HTTPBasicCredentials = Depends(security)):
             headers={"WWW-Authenticate": "Basic"},
         )
     return credentials.username
-
-
-async def send_webhook_callback(job_id: str):
-    job = jobs.get(job_id)
-    if not job or not job.get("callback_url"):
-        return
-    
-    callback_url = job["callback_url"]
-    callback_data = {
-        "job_id": job_id,
-        "status": job["status"],
-        "url": job["url"],
-        "created_at": job["created_at"],
-        "title": job.get("title"),
-        "duration": job.get("duration"),
-        "file_size": job.get("file_size"),
-        "error": job.get("error"),
-        "completed_at": job.get("completed_at"),
-        "download_url": f"/api/download/{job_id}" if job["status"] == "completed" else None
-    }
-    
-    print(f"[{job_id[:8]}] Sending webhook callback to {callback_url} with status: {job['status']}")
-    start = datetime.now()
-    try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
-            response = await client.post(callback_url, json=callback_data)
-            elapsed = (datetime.now() - start).total_seconds()
-            print(f"[{job_id[:8]}] Webhook callback sent successfully in {elapsed:.2f}s (HTTP {response.status_code})")
-    except Exception as e:
-        elapsed = (datetime.now() - start).total_seconds()
-        print(f"[{job_id[:8]}] Failed to send webhook callback after {elapsed:.2f}s: {e}")
 
 
 def download_video_sync(url: str, job_id: str):
@@ -179,24 +145,12 @@ def download_video_sync(url: str, job_id: str):
         jobs[job_id]["file_size"] = final_path.stat().st_size
         jobs[job_id]["completed_at"] = datetime.now().isoformat()
         
-        print(f"[{job_id[:8]}] Download completed in {elapsed:.1f}s, file ready for callback")
+        print(f"[{job_id[:8]}] Download completed in {elapsed:.1f}s")
             
     except Exception as e:
         jobs[job_id]["status"] = "error"
         jobs[job_id]["error"] = str(e)
         print(f"[{job_id[:8]}] Download failed: {e}")
-
-
-def download_and_callback(url: str, job_id: str):
-    """Download video and send webhook callback (runs in thread)"""
-    try:
-        print(f"[{job_id[:8]}] Starting video processing immediately (in thread)")
-        download_video_sync(url, job_id)
-        # Send webhook callback synchronously in thread
-        asyncio.run(send_webhook_callback(job_id))
-        print(f"[{job_id[:8]}] Job completed successfully")
-    except Exception as e:
-        print(f"[{job_id[:8]}] Job failed: {e}")
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -227,7 +181,7 @@ async def web_download(
     
     print(f"[WEB] Submitting to executor...")
     # Start download immediately in background thread
-    executor.submit(download_and_callback, url, job_id)
+    executor.submit(download_video_sync, url, job_id)
     print(f"[WEB] Job submitted to executor: {job_id[:8]}...")
     
     # Wait up to 10 minutes for download to complete
@@ -275,13 +229,12 @@ async def api_create_download(
         "status": "downloading",
         "url": download_req.url,
         "created_at": datetime.now().isoformat(),
-        "created_by": username,
-        "callback_url": download_req.callback_url
+        "created_by": username
     }
     
     print(f"[API] Submitting to executor...")
     # Start download immediately in background thread
-    executor.submit(download_and_callback, download_req.url, job_id)
+    executor.submit(download_video_sync, download_req.url, job_id)
     print(f"[API] Job submitted to executor: {job_id[:8]}...")
     
     # Wait up to 10 minutes for download to complete (prevents YouTube throttling)

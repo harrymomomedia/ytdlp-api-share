@@ -32,6 +32,7 @@ A FastAPI-based video downloader application that supports both web UI and API a
   - **Behavior**: Waits up to 10 minutes for download to complete (prevents YouTube throttling)
   - Returns: `{"job_id": "...", "status": "completed", "title": "...", "download_url": "/api/download/{job_id}", ...}`
   - **Fast extraction**: 10-20 seconds for YouTube videos (vs 180+ seconds with async pattern)
+  - **No callbacks**: Webhook callbacks have been removed for simplicity
 
 - `GET /api/download/{job_id}` - Get video file or job status
   - Rate limit: 30 requests/minute
@@ -106,6 +107,7 @@ YouTube requires cookies to bypass bot detection. To enable YouTube downloads:
 See `YOUTUBE_COOKIES_GUIDE.md` for detailed instructions.
 
 ## Recent Changes
+- 2025-11-11: **Removed webhook callbacks** - simplified API, no callback_url parameter or async webhooks
 - 2025-11-11: **Disabled aria2c** - using native downloader to avoid YouTube authorization errors
 - 2025-11-11: **Removed URL caching** - every download is fresh (no deduplication)
 - 2025-11-11: **Converted /api/download to synchronous pattern** - waits for completion (10-20s extraction vs 180+s async)
@@ -122,10 +124,9 @@ See `YOUTUBE_COOKIES_GUIDE.md` for detailed instructions.
 - 2025-11-11: Simplified format selector to support YouTube Shorts and regular videos
 - 2025-11-11: Added YouTube cookie authentication support for bot detection bypass
 - 2025-11-07: Initial project setup with FastAPI, yt-dlp, and web UI
-- 2025-11-07: Added API endpoints for webhook/programmatic access
+- 2025-11-07: Added API endpoints for programmatic access
 - 2025-11-07: Implemented HTTP Basic Auth and rate limiting
 - 2025-11-07: Configured for deployment on Replit
-- 2025-11-07: Added webhook callback support for async notifications
 - 2025-11-07: Fixed file format handling for various platforms (TikTok, YouTube, etc.)
 - 2025-11-07: Added session-based credential storage in web UI
 
