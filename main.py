@@ -289,6 +289,41 @@ async def api_create_download(
     })
 
 
+@app.post("/api/download-noauth")
+@limiter.limit("20/minute")
+async def api_create_download_noauth(
+    request: Request,
+    download_req: DownloadRequest
+):
+    """TEST ENDPOINT: Same as /api/download but without authentication to test if auth causes throttling"""
+    if not download_req.url:
+        raise HTTPException(status_code=400, detail="URL is required")
+    
+    job_id = str(uuid.uuid4())
+    
+    print(f"[API-NOAUTH] Creating job: {job_id[:8]}... URL: {download_req.url[:50]}...")
+    
+    jobs[job_id] = {
+        "status": "downloading",
+        "url": download_req.url,
+        "created_at": datetime.now().isoformat(),
+        "created_by": "test_user",
+        "callback_url": download_req.callback_url
+    }
+    
+    print(f"[API-NOAUTH] Submitting to executor...")
+    # Start download immediately in background thread
+    executor.submit(download_and_callback, download_req.url, job_id)
+    print(f"[API-NOAUTH] Job submitted to executor: {job_id[:8]}...")
+    
+    return JSONResponse({
+        "job_id": job_id,
+        "status": "downloading",
+        "message": "Download started successfully (no auth test)",
+        "callback_url": download_req.callback_url
+    })
+
+
 @app.get("/api/download/{job_id}")
 @limiter.limit("30/minute")
 async def api_get_download(
