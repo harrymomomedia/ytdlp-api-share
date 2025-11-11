@@ -36,7 +36,6 @@ if not USERNAME or not PASSWORD:
     )
 
 jobs = {}
-url_cache = {}  # Maps URL -> job_id for deduplication
 executor = ThreadPoolExecutor(max_workers=20)  # Thread pool for concurrent downloads
 
 app = FastAPI(title="Video Downloader API")
@@ -180,9 +179,6 @@ def download_video_sync(url: str, job_id: str):
         jobs[job_id]["file_size"] = final_path.stat().st_size
         jobs[job_id]["completed_at"] = datetime.now().isoformat()
         
-        # Cache URL for deduplication
-        url_cache[url] = job_id
-        
         print(f"[{job_id[:8]}] Download completed in {elapsed:.1f}s, file ready for callback")
             
     except Exception as e:
@@ -217,27 +213,6 @@ async def web_download(
 ):
     if not url:
         raise HTTPException(status_code=400, detail="URL is required")
-    
-    # Check if URL already downloaded
-    if url in url_cache:
-        cached_job_id = url_cache[url]
-        if cached_job_id in jobs and jobs[cached_job_id]["status"] == "completed":
-            file_path = Path(jobs[cached_job_id]["file_path"])
-            # Verify file still exists
-            if file_path.exists():
-                print(f"[WEB] URL already downloaded, using cached job: {cached_job_id[:8]}...")
-                title = sanitize_filename(jobs[cached_job_id].get("title", "video"))
-                
-                return FileResponse(
-                    str(file_path),
-                    media_type="video/mp4",
-                    filename=f"{title}.mp4",
-                    headers={"Content-Disposition": f'attachment; filename="{title}.mp4"'}
-                )
-            else:
-                # File was deleted, clear cache and fall back to new download
-                print(f"[WEB] Cached file missing for {cached_job_id[:8]}, clearing cache and re-downloading...")
-                del url_cache[url]
     
     job_id = str(uuid.uuid4())
     
@@ -291,30 +266,6 @@ async def api_create_download(
     """Create download job and wait for completion (synchronous for fast YouTube extraction)"""
     if not download_req.url:
         raise HTTPException(status_code=400, detail="URL is required")
-    
-    # Check if URL already downloaded
-    if download_req.url in url_cache:
-        cached_job_id = url_cache[download_req.url]
-        if cached_job_id in jobs and jobs[cached_job_id]["status"] == "completed":
-            file_path = Path(jobs[cached_job_id]["file_path"])
-            # Verify file still exists
-            if file_path.exists():
-                print(f"[API] URL already downloaded, returning cached job: {cached_job_id[:8]}...")
-                # Return immediately with cached result
-                return JSONResponse({
-                    "job_id": cached_job_id,
-                    "status": "completed",
-                    "title": jobs[cached_job_id].get("title"),
-                    "duration": jobs[cached_job_id].get("duration"),
-                    "file_size": jobs[cached_job_id].get("file_size"),
-                    "download_url": f"/api/download/{cached_job_id}",
-                    "completed_at": jobs[cached_job_id].get("completed_at"),
-                    "cached": True
-                })
-            else:
-                # File was deleted, clear cache and fall back to new download
-                print(f"[API] Cached file missing for {cached_job_id[:8]}, clearing cache and re-downloading...")
-                del url_cache[download_req.url]
     
     job_id = str(uuid.uuid4())
     

@@ -12,7 +12,6 @@ A FastAPI-based video downloader application that supports both web UI and API a
 - Job-based download system with status tracking
 - Synchronous API for fast, reliable downloads (prevents YouTube throttling)
 - Concurrent job processing (up to 20 simultaneous downloads)
-- URL deduplication for instant responses on repeated downloads
 
 ## API Endpoints
 
@@ -71,13 +70,7 @@ YouTube aggressively throttles datacenter IPs (like Replit servers). Keeping the
 - **Fast extraction**: Same performance as web form (10-20 seconds for YouTube)
 - **Simple integration**: No polling needed - one request, one response
 - **Timeout**: Returns 408 error if download exceeds 10 minutes
-
-### URL Deduplication
-- **Instant responses**: If the same URL is requested multiple times, returns existing download immediately
-- **No re-downloading**: Saves bandwidth and processing time by reusing cached downloads
-- **Automatic caching**: URLs are cached in memory when downloads complete successfully
-- **Cache duration**: Persists until app restart (same as job data)
-- **Response indicator**: API responses include `"cached": true` when returning existing download
+- **Fresh downloads**: Every request downloads fresh, even for duplicate URLs
 
 ### Memory Persistence
 - **In-Memory Storage**: Job status stored in application memory
@@ -113,7 +106,8 @@ YouTube requires cookies to bypass bot detection. To enable YouTube downloads:
 See `YOUTUBE_COOKIES_GUIDE.md` for detailed instructions.
 
 ## Recent Changes
-- 2025-11-11: **Added URL deduplication** - instant responses for repeated URLs (no re-downloading)
+- 2025-11-11: **Disabled aria2c** - using native downloader to avoid YouTube authorization errors
+- 2025-11-11: **Removed URL caching** - every download is fresh (no deduplication)
 - 2025-11-11: **Converted /api/download to synchronous pattern** - waits for completion (10-20s extraction vs 180+s async)
 - 2025-11-11: Increased ThreadPoolExecutor from 10 to 20 workers for better concurrency
 - 2025-11-11: Removed test endpoints (/api/download-noauth, /api/download-wait)
