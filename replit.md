@@ -11,6 +11,8 @@ A FastAPI-based video downloader application that supports both web UI and API a
 - MP4 format output optimized for file size
 - Job-based download system with status tracking
 - Webhook callback support for async notifications
+- Sequential job processing queue (one download at a time)
+- Automatic queue management for concurrent requests
 
 ## API Endpoints
 
@@ -46,11 +48,36 @@ Default credentials (set via environment variables):
 - Username: `BASIC_AUTH_USERNAME` (default: "admin")
 - Password: `BASIC_AUTH_PASSWORD` (default: "password123")
 
+## Job Queue Architecture
+
+The application uses a sequential job processing queue to handle concurrent download requests:
+
+### How It Works
+- **Single Worker**: One background worker processes jobs sequentially (one at a time)
+- **Queue System**: Built with `asyncio.Queue` for thread-safe job management
+- **Automatic Queuing**: Multiple simultaneous webhook requests are automatically queued
+- **Status Tracking**: Jobs transition through states: `queued` → `downloading` → `completed`/`error`
+
+### API Benefits
+- **Queue Position**: API response includes `queue_position` showing jobs ahead
+- **Webhook Callbacks**: Notified automatically when job completes (no polling needed)
+- **Resource Efficient**: Prevents system overload by processing one download at a time
+
+### Web Form Limitations
+- **Timeout**: Web form endpoint waits up to 10 minutes for completion
+- **Recommendation**: For very long videos or during heavy queue times, use the API endpoint instead
+
+### Memory Persistence
+- **In-Memory Storage**: Job queue and status stored in application memory
+- **Not Persistent**: Jobs are lost on app restart (by design for simplicity)
+- **Production Note**: For persistent job tracking, consider adding database storage
+
 ## Technology Stack
 - Backend: FastAPI (Python)
 - Video Download: yt-dlp
 - Video Processing: ffmpeg
 - Rate Limiting: slowapi
+- Job Queue: asyncio.Queue
 - Storage: /tmp/downloads
 
 ## Project Structure
@@ -72,6 +99,10 @@ YouTube requires cookies to bypass bot detection. To enable YouTube downloads:
 See `YOUTUBE_COOKIES_GUIDE.md` for detailed instructions.
 
 ## Recent Changes
+- 2025-11-11: Implemented sequential job processing queue with asyncio.Queue
+- 2025-11-11: Added queue position tracking for API responses
+- 2025-11-11: Fixed worker lifecycle management with proper shutdown handling
+- 2025-11-11: Simplified format selector to support YouTube Shorts and regular videos
 - 2025-11-11: Added YouTube cookie authentication support for bot detection bypass
 - 2025-11-07: Initial project setup with FastAPI, yt-dlp, and web UI
 - 2025-11-07: Added API endpoints for webhook/programmatic access
