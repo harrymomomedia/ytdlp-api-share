@@ -144,7 +144,7 @@ def download_video_sync(url: str, job_id: str):
             'throttledratelimit': 102400,  # 100KB/s - re-extract if speed drops below this
             'retries': 10,  # Retry up to 10 times on failures
             'external_downloader': 'aria2c',  # Use aria2c for multi-connection downloads
-            'external_downloader_args': ['-c', '-j', '8', '-x', '8', '-s', '8', '-k', '1M'],  # aria2c: 8 connections, split into 8 parts
+            'external_downloader_args': ['--continue', '--min-split-size=1M', '--max-connection-per-server=16', '--max-concurrent-downloads=16', '--split=16'],
         }
         
         if COOKIES_FILE.exists():
