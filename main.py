@@ -110,8 +110,11 @@ async def send_webhook_callback(job_id: str):
 
 def download_video_sync(url: str, job_id: str):
     try:
+        start_time = datetime.now()
         jobs[job_id]["status"] = "downloading"
         output_path = DOWNLOAD_DIR / f"{job_id}.mp4"
+        
+        print(f"[{job_id[:8]}] Starting download: {url}")
         
         ydl_opts = {
             'format': 'best[height<=720]/best',
@@ -133,6 +136,9 @@ def download_video_sync(url: str, job_id: str):
             if info:
                 jobs[job_id]["title"] = info.get('title', 'video')
                 jobs[job_id]["duration"] = info.get('duration', 0)
+        
+        download_time = (datetime.now() - start_time).total_seconds()
+        print(f"[{job_id[:8]}] Download completed in {download_time:.1f}s")
         
         output_without_ext = DOWNLOAD_DIR / job_id
         if output_path.exists():
