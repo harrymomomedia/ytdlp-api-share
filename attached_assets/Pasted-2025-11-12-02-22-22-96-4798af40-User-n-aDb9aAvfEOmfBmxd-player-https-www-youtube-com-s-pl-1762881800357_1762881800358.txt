@@ -1,0 +1,147 @@
+2025-11-12 02:22:22.96
+4798af40
+User
+n = aDb9aAvfEOmfBmxd ; player = https://www.youtube.com/s/player/19712d96/player_ias.vflset/en_US/base.js
+2025-11-12 02:22:22.96
+4798af40
+User
+Please report this issue on https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using yt-dlp -U
+2025-11-12 02:22:22.96
+4798af40
+User
+WARNING: [youtube] FDZj6DCWlfc: Some web client https formats have been skipped as they are missing a url. YouTube is forcing SABR streaming for this client. See https://github.com/yt-dlp/yt-dlp/issues/12482 for more details
+2025-11-12 02:22:22.97
+4798af40
+User
+[youtube] FDZj6DCWlfc: Downloading m3u8 information
+2025-11-12 02:22:23.16
+4798af40
+User
+[youtube] Extracting URL: https://www.youtube.com/shorts/FDZj6DCWlfc
+2025-11-12 02:22:23.16
+4798af40
+User
+[68a093cf] PHASE 1 COMPLETE: Metadata extracted in 2.7s - Title: How to Bypass AI #shorts #funny #ai credit: officialbradhuber
+2025-11-12 02:22:23.16
+4798af40
+User
+[68a093cf] PHASE 2: Starting video download with aria2c...
+2025-11-12 02:22:23.16
+4798af40
+User
+[youtube] FDZj6DCWlfc: Downloading webpage
+2025-11-12 02:22:23.93
+4798af40
+User
+[youtube] FDZj6DCWlfc: Downloading tv client config
+2025-11-12 02:22:24.04
+4798af40
+User
+[youtube] FDZj6DCWlfc: Downloading tv player API JSON
+2025-11-12 02:22:24.20
+4798af40
+User
+[youtube] FDZj6DCWlfc: Downloading player 19712d96-main
+2025-11-12 02:22:24.56
+4798af40
+User
+player = https://www.youtube.com/s/player/19712d96/player_ias.vflset/en_US/base.js
+2025-11-12 02:22:24.58
+4798af40
+User
+WARNING: [youtube] FDZj6DCWlfc: nsig extraction failed: Some formats may be missing
+2025-11-12 02:22:24.58
+4798af40
+User
+Please report this issue on https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using yt-dlp -U
+2025-11-12 02:22:24.91
+4798af40
+User
+WARNING: [youtube] FDZj6DCWlfc: nsig extraction failed: Some formats may be missing
+2025-11-12 02:22:24.91
+4798af40
+User
+n = tVPUPlCvMRDnYzZY ; player = https://www.youtube.com/s/player/19712d96/player_ias.vflset/en_US/base.js
+2025-11-12 02:22:25.24
+4798af40
+User
+Please report this issue on https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using yt-dlp -U
+2025-11-12 02:22:25.24
+4798af40
+User
+WARNING: [youtube] FDZj6DCWlfc: Some web_safari client https formats have been skipped as they are missing a url. YouTube is forcing SABR streaming for this client. See https://github.com/yt-dlp/yt-dlp/issues/12482 for more details
+2025-11-12 02:22:25.57
+4798af40
+User
+WARNING: [youtube] FDZj6DCWlfc: nsig extraction failed: Some formats may be missing
+2025-11-12 02:22:25.57
+4798af40
+User
+n = iXbhulSbnMigfe3j ; player = https://www.youtube.com/s/player/19712d96/player_ias.vflset/en_US/base.js
+2025-11-12 02:22:25.57
+4798af40
+User
+Please report this issue on https://github.com/yt-dlp/yt-dlp/issues?q= , filling out the appropriate issue template. Confirm you are on the latest version using yt-dlp -U
+2025-11-12 02:22:25.57
+4798af40
+User
+WARNING: [youtube] FDZj6DCWlfc: Some web client https formats have been skipped as they are missing a url. YouTube is forcing SABR streaming for this client. See https://github.com/yt-dlp/yt-dlp/issues/12482 for more details
+2025-11-12 02:22:25.58
+4798af40
+User
+[youtube] FDZj6DCWlfc: Downloading m3u8 information
+2025-11-12 02:22:25.68
+4798af40
+User
+[info] FDZj6DCWlfc: Downloading 1 format(s): 93
+2025-11-12 02:22:25.76
+4798af40
+User
+[download] Sleeping 5.00 seconds as required by the site...
+2025-11-12 02:22:30.76
+4798af40
+User
+[hlsnative] Downloading m3u8 manifest
+2025-11-12 02:22:30.79
+4798af40
+User
+[hlsnative] Fragment downloads will be delegated to aria2c
+2025-11-12 02:22:30.79
+4798af40
+User
+[hlsnative] Total fragments: 4
+2025-11-12 02:22:30.79
+4798af40
+User
+[download] Destination: /tmp/downloads/68a093cf-ddb7-4028-be78-9729f1ff8cd4.mp4
+2025-11-12 02:22:30.98
+4798af40
+User
+[download] 100% of 1.11MiB in 00:00:00 at 5.89MiB/s
+2025-11-12 02:22:30.98
+4798af40
+User
+2025-11-12 02:22:31.11
+4798af40
+User
+[FixupM3u8] Fixing MPEG-TS in MP4 container of "/tmp/downloads/68a093cf-ddb7-4028-be78-9729f1ff8cd4.mp4"
+2025-11-12 02:22:31.18
+4798af40
+User
+[VideoConvertor] Not converting media file "/tmp/downloads/68a093cf-ddb7-4028-be78-9729f1ff8cd4.mp4"; already is in target format mp4
+2025-11-12 02:22:31.89
+4798af40
+User
+[68a093cf] PHASE 2 COMPLETE: Video downloaded in 8.1s
+2025-11-12 02:22:31.89
+4798af40
+User
+[68a093cf] Download completed in 10.7s, file ready for callback
+2025-11-12 02:22:31.89
+4798af40
+User
+[68a093cf] Job completed successfully
+2025-11-12 02:22:31.89
+4798af40
+User
+INFO: 104.154.182.220:0 - "POST /download HTTP/1.1" 200 OK
