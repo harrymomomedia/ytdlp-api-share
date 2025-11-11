@@ -213,6 +213,9 @@ async def web_download(
         raise HTTPException(status_code=400, detail="URL is required")
     
     job_id = str(uuid.uuid4())
+    
+    print(f"[WEB] Creating job: {job_id[:8]}... URL: {url[:50]}...")
+    
     jobs[job_id] = {
         "status": "downloading",
         "url": url,
@@ -220,8 +223,10 @@ async def web_download(
         "created_by": "web_user"
     }
     
+    print(f"[WEB] Submitting to executor...")
     # Start download immediately in background thread
     executor.submit(download_and_callback, url, job_id)
+    print(f"[WEB] Job submitted to executor: {job_id[:8]}...")
     
     # Wait up to 10 minutes for download to complete
     max_wait = 600
