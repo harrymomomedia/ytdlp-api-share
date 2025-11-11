@@ -90,7 +90,9 @@ The application uses a sequential job processing queue to handle concurrent down
 └── replit.md           # This file
 ```
 
-## YouTube Bot Detection Fix
+## YouTube Bot Detection & Throttling Fixes
+
+### Cookie Authentication
 YouTube requires cookies to bypass bot detection. To enable YouTube downloads:
 1. Export your browser cookies following the guide in `YOUTUBE_COOKIES_GUIDE.md`
 2. Upload `youtube_cookies.txt` to the project root directory
@@ -98,7 +100,20 @@ YouTube requires cookies to bypass bot detection. To enable YouTube downloads:
 
 See `YOUTUBE_COOKIES_GUIDE.md` for detailed instructions.
 
+### Proxy Support (Bypass Datacenter IP Throttling)
+YouTube throttles datacenter IPs (like cloud deployments) to ~100 KiB/s. Use a proxy to bypass:
+1. Set environment variable `PROXY_URL` with format:
+   - HTTP: `http://username:password@proxy.example.com:8080`
+   - HTTPS: `https://username:password@proxy.example.com:8080`
+   - SOCKS5: `socks5://username:password@proxy.example.com:1080`
+2. Restart the app - downloads will automatically route through the proxy
+3. Expected speed improvement: From ~117 KiB/s to 1-10 MiB/s
+
+**Note**: Proxy is optional but highly recommended for deployed/published apps to avoid YouTube's aggressive throttling of cloud IPs.
+
 ## Recent Changes
+- 2025-11-11: Added HTTP/HTTPS/SOCKS5 proxy support to bypass YouTube datacenter IP throttling
+- 2025-11-11: Added concurrent fragment downloads and optimized chunk sizes for better performance
 - 2025-11-11: Implemented sequential job processing queue with asyncio.Queue
 - 2025-11-11: Added queue position tracking for API responses
 - 2025-11-11: Fixed worker lifecycle management with proper shutdown handling

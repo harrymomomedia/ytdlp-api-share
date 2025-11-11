@@ -24,6 +24,7 @@ DOWNLOAD_DIR = Path("/tmp/downloads")
 DOWNLOAD_DIR.mkdir(exist_ok=True)
 
 COOKIES_FILE = Path(__file__).parent / "youtube_cookies.txt"
+PROXY_URL = os.getenv("PROXY_URL")
 
 USERNAME = os.getenv("BASIC_AUTH_USERNAME")
 PASSWORD = os.getenv("BASIC_AUTH_PASSWORD")
@@ -144,6 +145,10 @@ def download_video_sync(url: str, job_id: str):
         
         if COOKIES_FILE.exists():
             ydl_opts['cookiefile'] = str(COOKIES_FILE.absolute())
+        
+        if PROXY_URL:
+            ydl_opts['proxy'] = PROXY_URL
+            print(f"[{job_id[:8]}] Using proxy for download")
         
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
             info = ydl.extract_info(url, download=True)
