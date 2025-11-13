@@ -248,9 +248,11 @@ async def api_create_download(
     if not download_req.url:
         raise HTTPException(status_code=400, detail="URL is required")
     
+    # Always create a fresh job with unique ID (no caching or reuse)
     job_id = str(uuid.uuid4())
     
-    print(f"[API] Creating job: {job_id[:8]}... URL: {download_req.url[:50]}...")
+    print(f"[API] Creating FRESH job: {job_id[:8]}... for URL: {download_req.url[:50]}...")
+    print(f"[API] File will be saved to: /tmp/downloads/{job_id}.mp4")
     
     jobs[job_id] = {
         "status": "extraction",
@@ -259,10 +261,10 @@ async def api_create_download(
         "created_by": username
     }
     
-    print(f"[API] Submitting to executor...")
+    print(f"[API] Submitting fresh download to executor...")
     # Start download immediately in background thread
     executor.submit(download_video_sync, download_req.url, job_id)
-    print(f"[API] Job submitted to executor: {job_id[:8]}...")
+    print(f"[API] Fresh job {job_id[:8]} submitted to executor")
     
     # Wait up to 10 minutes for download to complete (prevents YouTube throttling)
     max_wait = 600
@@ -314,7 +316,10 @@ async def api_get_download(
     username: str = Depends(verify_credentials)
 ):
     if job_id not in jobs:
-        raise HTTPException(status_code=404, detail="Job not found")
+        raise HTTPException(
+            status_code=404, 
+            detail=f"Job {job_id[:8]} not found. Job may have been cleaned up or server restarted. Please create a new download request."
+        )
     
     job = jobs[job_id]
     
@@ -323,12 +328,29 @@ async def api_get_download(
         
         # Check if file still exists
         if not file_path.exists():
+            print(f"[API] WARNING: Job {job_id[:8]} completed but file missing: {file_path}")
             raise HTTPException(
                 status_code=410,
-                detail="File no longer available (may have been cleaned up)"
+                detail=f"File no longer available. The file for job {job_id[:8]} was cleaned up from temporary storage. Please create a new download request."
+            )
+        
+        # Verify file is still readable
+        try:
+            file_size = file_path.stat().st_size
+            if file_size == 0:
+                raise HTTPException(
+                    status_code=500,
+                    detail=f"File exists but is empty. Please create a new download request."
+                )
+        except Exception as e:
+            print(f"[API] ERROR: Cannot access file {file_path}: {e}")
+            raise HTTPException(
+                status_code=500,
+                detail=f"File cannot be accessed: {str(e)}. Please create a new download request."
             )
         
         title = sanitize_filename(job.get("title", "video"))
+        print(f"[API] Serving file for job {job_id[:8]}: {file_path} ({file_size} bytes)")
         
         return FileResponse(
             str(file_path),
