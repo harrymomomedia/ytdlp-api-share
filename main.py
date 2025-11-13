@@ -59,6 +59,31 @@ def sanitize_filename(filename: str) -> str:
     return ascii_filename if ascii_filename else "video"
 
 
+def verify_file_ready(file_path: Path, expected_size: Optional[int] = None) -> bool:
+    """Verify that the MP4 file is fully written and ready for download"""
+    try:
+        # Check file exists
+        if not file_path.exists():
+            return False
+        
+        # Check file is readable and has content
+        file_size = file_path.stat().st_size
+        if file_size == 0:
+            return False
+        
+        # If expected size is provided, verify it matches
+        if expected_size is not None and file_size != expected_size:
+            return False
+        
+        # Try to open the file to ensure it's accessible
+        with open(file_path, 'rb') as f:
+            f.read(1)  # Read 1 byte to verify file is readable
+        
+        return True
+    except Exception:
+        return False
+
+
 def verify_credentials(credentials: HTTPBasicCredentials = Depends(security)):
     correct_username = secrets.compare_digest(credentials.username, USERNAME)
     correct_password = secrets.compare_digest(credentials.password, PASSWORD)
