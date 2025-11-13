@@ -30,8 +30,10 @@ A FastAPI-based video downloader application that supports both web UI and API a
   - Requires: HTTP Basic Auth
   - Body: JSON `{"url": "video_url"}`
   - **Behavior**: Waits up to 10 minutes for download to complete (prevents YouTube throttling)
-  - Returns: `{"job_id": "...", "status": "completed", "title": "...", "download_url": "https://your-domain.replit.dev/api/download/{job_id}", ...}`
-  - **URL Format**: Returns full absolute URL (handles reverse proxies and root paths correctly)
+  - Returns: `{"job_id": "...", "status": "completed", "title": "...", "download_url": "https://...", "file_url": "https://...", ...}`
+  - **URL Format**: Returns full absolute URLs (handles reverse proxies and root paths correctly)
+    - `download_url`: API endpoint for downloading (requires authentication)
+    - `file_url`: Direct link to MP4 file (⚠️ **publicly accessible**, no authentication required)
   - **Fast extraction**: 10-20 seconds for YouTube videos (vs 180+ seconds with async pattern)
   - **No callbacks**: Webhook callbacks have been removed for simplicity
 
@@ -43,13 +45,23 @@ A FastAPI-based video downloader application that supports both web UI and API a
 - `GET /api/status/{job_id}` - Get job status only
   - Rate limit: 60 requests/minute
   - Requires: HTTP Basic Auth
-  - Returns: JSON with job information (includes `file_ready` field when completed)
+  - Returns: JSON with job information (includes `file_ready` and `file_url` fields when completed)
+
+- `GET /files/{job_id}.mp4` - Direct file access (static file serving)
+  - Rate limit: None
+  - Authentication: **Not required** (⚠️ **publicly accessible**)
+  - Returns: MP4 file directly
+  - **Note**: Anyone with the file_url can download the file without authentication
 
 ## Authentication
 - **Web Interface**: No authentication required (public access)
 - **API Endpoints**: HTTP Basic Auth required
   - Username: `BASIC_AUTH_USERNAME` environment variable
   - Password: `BASIC_AUTH_PASSWORD` environment variable
+- **Direct File Access** (`/files/` endpoint): No authentication required
+  - ⚠️ **Security Note**: The `file_url` returned by the API provides direct, unauthenticated access to the video file
+  - Anyone with the file URL can download the file without credentials
+  - Files are stored temporarily in `/tmp/downloads` and may be cleaned up on server restart
 
 ## Job Processing
 
@@ -115,6 +127,7 @@ YouTube requires cookies to bypass bot detection. To enable YouTube downloads:
 See `YOUTUBE_COOKIES_GUIDE.md` for detailed instructions.
 
 ## Recent Changes
+- 2025-11-13: **Added direct file URL output** - API responses now include `file_url` field pointing to `/files/{job_id}.mp4` for direct MP4 access without authentication
 - 2025-11-13: **API now returns full absolute URLs** - POST /api/download returns complete download URLs (e.g., `https://domain.replit.dev/api/download/{job_id}`) instead of relative paths, handles reverse proxies and root paths correctly
 - 2025-11-13: **Disabled aria2c** - YouTube blocks multi-connection downloads even with conservative settings; using native yt-dlp downloader
 - 2025-11-13: **Added file verification to API responses** - POST /api/download now verifies MP4 file is fully written and includes `file_ready: true` in response
