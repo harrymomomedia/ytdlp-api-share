@@ -30,7 +30,8 @@ A FastAPI-based video downloader application that supports both web UI and API a
   - Requires: HTTP Basic Auth
   - Body: JSON `{"url": "video_url"}`
   - **Behavior**: Waits up to 10 minutes for download to complete (prevents YouTube throttling)
-  - Returns: `{"job_id": "...", "status": "completed", "title": "...", "download_url": "/api/download/{job_id}", ...}`
+  - Returns: `{"job_id": "...", "status": "completed", "title": "...", "download_url": "https://your-domain.replit.dev/api/download/{job_id}", ...}`
+  - **URL Format**: Returns full absolute URL (handles reverse proxies and root paths correctly)
   - **Fast extraction**: 10-20 seconds for YouTube videos (vs 180+ seconds with async pattern)
   - **No callbacks**: Webhook callbacks have been removed for simplicity
 
@@ -114,6 +115,7 @@ YouTube requires cookies to bypass bot detection. To enable YouTube downloads:
 See `YOUTUBE_COOKIES_GUIDE.md` for detailed instructions.
 
 ## Recent Changes
+- 2025-11-13: **API now returns full absolute URLs** - POST /api/download returns complete download URLs (e.g., `https://domain.replit.dev/api/download/{job_id}`) instead of relative paths, handles reverse proxies and root paths correctly
 - 2025-11-13: **Disabled aria2c** - YouTube blocks multi-connection downloads even with conservative settings; using native yt-dlp downloader
 - 2025-11-13: **Added file verification to API responses** - POST /api/download now verifies MP4 file is fully written and includes `file_ready: true` in response
 - 2025-11-13: **Enhanced error handling** - Better error messages when files are cleaned up from temporary storage
