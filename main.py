@@ -106,7 +106,7 @@ def upload_to_b2(file_path: Path, job_id: str, title: str) -> Optional[str]:
         # Generate random 7-character alphanumeric filename (similar to Math.random().toString(36).substring(2, 9))
         random_chars = ''.join(random.choices(string.ascii_lowercase + string.digits, k=7))
         file_extension = file_path.suffix  # e.g., ".mp4"
-        b2_filename = f"{random_chars}{file_extension}"
+        b2_filename = f"ytdlp/{random_chars}{file_extension}"
         
         print(f"[B2] Starting upload: {file_path.name} -> {b2_filename}")
         upload_start = datetime.now()

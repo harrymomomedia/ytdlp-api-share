@@ -88,9 +88,10 @@ Set these environment secrets to enable B2 uploads:
 - **Reliable**: Files are stored in Backblaze's redundant cloud infrastructure
 
 ### B2 Filename Format
-Files uploaded to B2 use a random 7-character alphanumeric filename format:
-- Pattern: `{random_7_chars}.{extension}` (e.g., `a4b9x2k.mp4`)
+Files uploaded to B2 use a random 7-character alphanumeric filename format in the `ytdlp/` subfolder:
+- Pattern: `ytdlp/{random_7_chars}.{extension}` (e.g., `ytdlp/a4b9x2k.mp4`)
 - Random characters are lowercase letters and digits only
+- All files organized in the `ytdlp` folder for easy bulk management
 - Prevents filename collisions and maintains privacy
 
 ### API Response with B2
@@ -101,7 +102,7 @@ Files uploaded to B2 use a random 7-character alphanumeric filename format:
   "file_ready": true,
   "download_url": "https://your-app.replit.dev/api/download/...",
   "file_url": "https://your-app.replit.dev/files/....mp4",
-  "b2_url": "https://f004...backblazeb2.com/file/mmmzzz/a4b9x2k.mp4"
+  "b2_url": "https://f004...backblazeb2.com/file/mmmzzz/ytdlp/a4b9x2k.mp4"
 }
 ```
 
@@ -170,6 +171,7 @@ YouTube requires cookies to bypass bot detection. To enable YouTube downloads:
 See `YOUTUBE_COOKIES_GUIDE.md` for detailed instructions.
 
 ## Recent Changes
+- 2025-11-13: **B2 files organized in ytdlp/ subfolder** - All B2 uploads are now stored in `ytdlp/` folder for easy bulk selection and deletion in B2 dashboard
 - 2025-11-13: **Added Backblaze B2 cloud storage integration** - Automatically uploads videos to B2 when credentials are configured, returns `b2_url` for persistent cloud-hosted files
 - 2025-11-13: **Added direct file URL output** - API responses now include `file_url` field pointing to `/files/{job_id}.mp4` for direct MP4 access without authentication
 - 2025-11-13: **API now returns full absolute URLs** - POST /api/download returns complete download URLs (e.g., `https://domain.replit.dev/api/download/{job_id}`) instead of relative paths, handles reverse proxies and root paths correctly
