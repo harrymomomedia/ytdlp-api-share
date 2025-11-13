@@ -96,6 +96,38 @@ def sanitize_filename(filename: str) -> str:
     return ascii_filename if ascii_filename else "video"
 
 
+class B2UploadProgressListener:
+    """Custom progress listener for B2 uploads that logs progress to console"""
+    def __init__(self, file_size_mb: float, upload_start: datetime):
+        self.file_size_mb = file_size_mb
+        self.upload_start = upload_start
+        self.total_bytes = 0
+        self.last_logged_percent = 0
+    
+    def set_total_bytes(self, total_byte_count: int):
+        """Called before upload starts"""
+        self.total_bytes = total_byte_count
+    
+    def bytes_completed(self, byte_count: int):
+        """Called periodically during upload (byte_count is cumulative)"""
+        if self.total_bytes == 0:
+            return
+        
+        percent = int((byte_count / self.total_bytes) * 100)
+        
+        # Log every 10% to avoid spam
+        if percent >= self.last_logged_percent + 10:
+            mb_sent = byte_count / (1024 * 1024)
+            elapsed = (datetime.now() - self.upload_start).total_seconds()
+            speed_mbps = (mb_sent / elapsed) if elapsed > 0 else 0
+            print(f"[B2] Upload progress: {percent}% ({mb_sent:.1f}/{self.file_size_mb:.1f} MB) - {speed_mbps:.1f} MB/s")
+            self.last_logged_percent = percent
+    
+    def close(self):
+        """Called when upload completes"""
+        pass
+
+
 def upload_to_b2(file_path: Path, job_id: str, title: str) -> Optional[str]:
     """Upload file to Backblaze B2 and return public URL"""
     if not b2_bucket:
@@ -108,23 +140,33 @@ def upload_to_b2(file_path: Path, job_id: str, title: str) -> Optional[str]:
         file_extension = file_path.suffix  # e.g., ".mp4"
         b2_filename = f"ytdlp/{random_chars}{file_extension}"
         
-        print(f"[B2] Starting upload: {file_path.name} -> {b2_filename}")
+        # Get file size for progress tracking
+        file_size = file_path.stat().st_size
+        file_size_mb = file_size / (1024 * 1024)
+        
+        print(f"[B2] Starting upload: {file_path.name} -> {b2_filename} ({file_size_mb:.1f} MB)")
         upload_start = datetime.now()
         
-        # Upload file to B2
+        # Create progress listener
+        progress_listener = B2UploadProgressListener(file_size_mb, upload_start)
+        
+        # Upload file to B2 with progress tracking
         with open(file_path, 'rb') as file_data:
+            file_bytes = file_data.read()
             file_info = b2_bucket.upload_bytes(
-                file_data.read(),
-                b2_filename
+                file_bytes,
+                b2_filename,
+                progress_listener=progress_listener
             )
         
         upload_time = (datetime.now() - upload_start).total_seconds()
+        avg_speed = file_size_mb / upload_time if upload_time > 0 else 0
         
         # Generate public download URL
         # Format: https://f<bucket_id>.backblazeb2.com/file/<bucket_name>/<filename>
         download_url = b2_api.get_download_url_for_file_name(b2_bucket_name_cache, b2_filename)
         
-        print(f"[B2] Upload complete in {upload_time:.1f}s: {download_url}")
+        print(f"[B2] Upload complete in {upload_time:.1f}s ({avg_speed:.1f} MB/s avg): {download_url}")
         return download_url
         
     except Exception as e:
