@@ -42,7 +42,7 @@ A FastAPI-based video downloader application that supports both web UI and API a
 - `GET /api/status/{job_id}` - Get job status only
   - Rate limit: 60 requests/minute
   - Requires: HTTP Basic Auth
-  - Returns: JSON with job information
+  - Returns: JSON with job information (includes `file_ready` field when completed)
 
 ## Authentication
 - **Web Interface**: No authentication required (public access)

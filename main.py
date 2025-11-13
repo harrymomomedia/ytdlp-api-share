@@ -336,7 +336,8 @@ async def api_get_download(
             headers={"Content-Disposition": f'attachment; filename="{title}.mp4"'}
         )
     
-    return JSONResponse({
+    # For non-completed jobs, include file_ready status
+    response_data = {
         "job_id": job_id,
         "status": job["status"],
         "url": job["url"],
@@ -346,7 +347,14 @@ async def api_get_download(
         "file_size": job.get("file_size"),
         "error": job.get("error"),
         "completed_at": job.get("completed_at")
-    })
+    }
+    
+    # Add file_ready verification for completed jobs
+    if job["status"] == "completed" and "file_path" in job:
+        file_path = Path(job["file_path"])
+        response_data["file_ready"] = verify_file_ready(file_path, job.get("file_size"))
+    
+    return JSONResponse(response_data)
 
 
 @app.get("/api/status/{job_id}")
@@ -360,7 +368,8 @@ async def api_job_status(
         raise HTTPException(status_code=404, detail="Job not found")
     
     job = jobs[job_id]
-    return JSONResponse({
+    
+    response_data = {
         "job_id": job_id,
         "status": job["status"],
         "url": job["url"],
@@ -370,7 +379,14 @@ async def api_job_status(
         "file_size": job.get("file_size"),
         "error": job.get("error"),
         "completed_at": job.get("completed_at")
-    })
+    }
+    
+    # Add file_ready verification for completed jobs
+    if job["status"] == "completed" and "file_path" in job:
+        file_path = Path(job["file_path"])
+        response_data["file_ready"] = verify_file_ready(file_path, job.get("file_size"))
+    
+    return JSONResponse(response_data)
 
 
 if __name__ == "__main__":
