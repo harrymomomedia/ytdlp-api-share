@@ -114,8 +114,9 @@ YouTube requires cookies to bypass bot detection. To enable YouTube downloads:
 See `YOUTUBE_COOKIES_GUIDE.md` for detailed instructions.
 
 ## Recent Changes
+- 2025-11-13: **Disabled aria2c** - YouTube blocks multi-connection downloads even with conservative settings; using native yt-dlp downloader
 - 2025-11-13: **Added file verification to API responses** - POST /api/download now verifies MP4 file is fully written and includes `file_ready: true` in response
-- 2025-11-11: **Re-enabled aria2c with conservative settings** - 4-way connections (down from 16) for better speed without authorization errors
+- 2025-11-13: **Enhanced error handling** - Better error messages when files are cleaned up from temporary storage
 - 2025-11-11: **Added timeout protection** - 30s socket timeout + fragment retries to prevent downloads hanging indefinitely
 - 2025-11-11: **Removed webhook callbacks** - simplified API, no callback_url parameter or async webhooks
 - 2025-11-11: **Removed URL caching** - every download is fresh (no deduplication)
