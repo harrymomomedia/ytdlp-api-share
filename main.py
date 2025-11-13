@@ -64,23 +64,32 @@ def verify_file_ready(file_path: Path, expected_size: Optional[int] = None) -> b
     try:
         # Check file exists
         if not file_path.exists():
+            print(f"[VERIFY] File does not exist: {file_path}")
             return False
         
         # Check file is readable and has content
         file_size = file_path.stat().st_size
         if file_size == 0:
+            print(f"[VERIFY] File is empty: {file_path}")
             return False
         
-        # If expected size is provided, verify it matches
+        # If expected size is provided, verify it matches EXACTLY
         if expected_size is not None and file_size != expected_size:
+            print(f"[VERIFY] Size mismatch: expected={expected_size}, actual={file_size}, file={file_path}")
             return False
         
-        # Try to open the file to ensure it's accessible
+        # Verify it's a valid MP4 file by checking the file header
         with open(file_path, 'rb') as f:
-            f.read(1)  # Read 1 byte to verify file is readable
+            header = f.read(12)
+            # MP4 files should have 'ftyp' at bytes 4-8
+            if len(header) < 12 or header[4:8] not in [b'ftyp', b'mdat', b'moov', b'free']:
+                print(f"[VERIFY] Invalid MP4 header: {file_path}")
+                return False
         
+        print(f"[VERIFY] File OK: {file_path} ({file_size} bytes)")
         return True
-    except Exception:
+    except Exception as e:
+        print(f"[VERIFY] Verification failed for {file_path}: {e}")
         return False
 
 
