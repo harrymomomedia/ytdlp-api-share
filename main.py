@@ -18,6 +18,7 @@ from slowapi import Limiter, _rate_limit_exceeded_handler
 from slowapi.util import get_remote_address
 from slowapi.errors import RateLimitExceeded
 import yt_dlp
+from b2sdk.v2 import B2Api, InMemoryAccountInfo
 
 DOWNLOAD_DIR = Path("/tmp/downloads")
 DOWNLOAD_DIR.mkdir(exist_ok=True)
@@ -32,6 +33,37 @@ if not USERNAME or not PASSWORD:
         "BASIC_AUTH_USERNAME and BASIC_AUTH_PASSWORD environment variables must be set. "
         "Please configure these secrets before starting the application."
     )
+
+# B2 Configuration (optional - only if secrets are provided)
+B2_KEY_ID = os.getenv("B2_KEY_ID")
+B2_APP_KEY = os.getenv("B2_APP_KEY")
+B2_BUCKET_ID = os.getenv("B2_BUCKET_ID")
+B2_BUCKET_NAME = os.getenv("B2_BUCKET_NAME")
+
+# Initialize B2 API if credentials are available
+b2_api = None
+b2_bucket = None
+b2_bucket_name_cache = None
+if B2_KEY_ID and B2_APP_KEY and (B2_BUCKET_ID or B2_BUCKET_NAME):
+    try:
+        info = InMemoryAccountInfo()
+        b2_api = B2Api(info)
+        b2_api.authorize_account("production", B2_KEY_ID, B2_APP_KEY)
+        
+        # Use bucket name if provided, otherwise use bucket ID
+        if B2_BUCKET_NAME:
+            b2_bucket = b2_api.get_bucket_by_name(B2_BUCKET_NAME)
+            b2_bucket_name_cache = B2_BUCKET_NAME
+            print(f"[B2] Initialized successfully with bucket name: {B2_BUCKET_NAME}")
+        elif B2_BUCKET_ID:
+            b2_bucket = b2_api.get_bucket_by_id(B2_BUCKET_ID)
+            b2_bucket_name_cache = b2_bucket.name
+            print(f"[B2] Initialized successfully with bucket ID: {B2_BUCKET_ID} (name: {b2_bucket_name_cache})")
+    except Exception as e:
+        print(f"[B2] Failed to initialize: {e}")
+        b2_api = None
+        b2_bucket = None
+        b2_bucket_name_cache = None
 
 jobs = {}
 executor = ThreadPoolExecutor(max_workers=20)  # Thread pool for concurrent downloads
@@ -60,6 +92,41 @@ def sanitize_filename(filename: str) -> str:
     # Collapse multiple spaces
     ascii_filename = re.sub(r'\s+', ' ', ascii_filename).strip()
     return ascii_filename if ascii_filename else "video"
+
+
+def upload_to_b2(file_path: Path, job_id: str, title: str) -> Optional[str]:
+    """Upload file to Backblaze B2 and return public URL"""
+    if not b2_bucket:
+        print(f"[B2] Upload skipped - B2 not configured")
+        return None
+    
+    try:
+        # Generate a clean filename from title or use job_id
+        clean_title = sanitize_filename(title) if title else "video"
+        b2_filename = f"{clean_title}_{job_id}.mp4"
+        
+        print(f"[B2] Starting upload: {file_path.name} -> {b2_filename}")
+        upload_start = datetime.now()
+        
+        # Upload file to B2
+        with open(file_path, 'rb') as file_data:
+            file_info = b2_bucket.upload_bytes(
+                file_data.read(),
+                b2_filename
+            )
+        
+        upload_time = (datetime.now() - upload_start).total_seconds()
+        
+        # Generate public download URL
+        # Format: https://f<bucket_id>.backblazeb2.com/file/<bucket_name>/<filename>
+        download_url = b2_api.get_download_url_for_file_name(b2_bucket_name_cache, b2_filename)
+        
+        print(f"[B2] Upload complete in {upload_time:.1f}s: {download_url}")
+        return download_url
+        
+    except Exception as e:
+        print(f"[B2] Upload failed: {e}")
+        return None
 
 
 def verify_file_ready(file_path: Path, expected_size: Optional[int] = None) -> bool:
@@ -176,6 +243,18 @@ def download_video_sync(url: str, job_id: str):
                 jobs[job_id]["status"] = "error"
                 jobs[job_id]["error"] = "Download completed but file not found"
                 return
+        
+        # Phase 3: Upload to Backblaze B2 (if configured)
+        b2_url = None
+        if b2_bucket:
+            print(f"[{job_id[:8]}] PHASE 3: Uploading to Backblaze B2...")
+            title = jobs[job_id].get("title", "video")
+            b2_url = upload_to_b2(final_path, job_id, title)
+            if b2_url:
+                jobs[job_id]["b2_url"] = b2_url
+                print(f"[{job_id[:8]}] PHASE 3 COMPLETE: B2 upload successful")
+            else:
+                print(f"[{job_id[:8]}] PHASE 3 FAILED: B2 upload failed")
         
         elapsed = (datetime.now() - start_time).total_seconds()
         jobs[job_id]["status"] = "completed"
@@ -310,8 +389,8 @@ async def api_create_download(
     download_url = str(request.url_for('api_get_download', job_id=job_id))
     file_url = str(request.url_for('files', path=f"{job_id}.mp4"))
     
-    # Return success with download information
-    return JSONResponse({
+    # Build response data
+    response_data = {
         "job_id": job_id,
         "status": "completed",
         "file_ready": True,  # Explicit confirmation that MP4 is ready for download
@@ -321,7 +400,13 @@ async def api_create_download(
         "download_url": download_url,
         "file_url": file_url,
         "completed_at": jobs[job_id].get("completed_at")
-    })
+    }
+    
+    # Add B2 URL if available
+    if "b2_url" in jobs[job_id]:
+        response_data["b2_url"] = jobs[job_id]["b2_url"]
+    
+    return JSONResponse(response_data)
 
 
 @app.get("/api/download/{job_id}")
@@ -425,6 +510,10 @@ async def api_job_status(
         file_path = Path(job["file_path"])
         response_data["file_ready"] = verify_file_ready(file_path, job.get("file_size"))
         response_data["file_url"] = str(request.url_for('files', path=f"{job_id}.mp4"))
+        
+        # Add B2 URL if available
+        if "b2_url" in job:
+            response_data["b2_url"] = job["b2_url"]
     
     return JSONResponse(response_data)
 
