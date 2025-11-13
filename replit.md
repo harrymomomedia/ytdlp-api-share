@@ -12,6 +12,7 @@ A FastAPI-based video downloader application that supports both web UI and API a
 - Job-based download system with status tracking
 - Synchronous API for fast, reliable downloads (prevents YouTube throttling)
 - Concurrent job processing (up to 20 simultaneous downloads)
+- **Automatic Backblaze B2 cloud storage upload** (optional)
 
 ## API Endpoints
 
@@ -34,6 +35,7 @@ A FastAPI-based video downloader application that supports both web UI and API a
   - **URL Format**: Returns full absolute URLs (handles reverse proxies and root paths correctly)
     - `download_url`: API endpoint for downloading (requires authentication)
     - `file_url`: Direct link to MP4 file (⚠️ **publicly accessible**, no authentication required)
+    - `b2_url`: Backblaze B2 public URL (only if B2 credentials are configured)
   - **Fast extraction**: 10-20 seconds for YouTube videos (vs 180+ seconds with async pattern)
   - **No callbacks**: Webhook callbacks have been removed for simplicity
 
@@ -45,7 +47,7 @@ A FastAPI-based video downloader application that supports both web UI and API a
 - `GET /api/status/{job_id}` - Get job status only
   - Rate limit: 60 requests/minute
   - Requires: HTTP Basic Auth
-  - Returns: JSON with job information (includes `file_ready` and `file_url` fields when completed)
+  - Returns: JSON with job information (includes `file_ready`, `file_url`, and `b2_url` fields when completed)
 
 - `GET /files/{job_id}.mp4` - Direct file access (static file serving)
   - Rate limit: None
@@ -63,6 +65,40 @@ A FastAPI-based video downloader application that supports both web UI and API a
   - Anyone with the file URL can download the file without credentials
   - Files are stored temporarily in `/tmp/downloads` and may be cleaned up on server restart
 
+## Backblaze B2 Cloud Storage (Optional)
+
+The application can automatically upload downloaded videos to Backblaze B2 cloud storage for persistent, cost-effective hosting.
+
+### Configuration
+Set these environment secrets to enable B2 uploads:
+- `B2_KEY_ID`: Your B2 application key ID
+- `B2_APP_KEY`: Your B2 application key
+- `B2_BUCKET_ID` **or** `B2_BUCKET_NAME`: Your bucket identifier (either works, name is preferred if both are provided)
+
+### How It Works
+1. Video is downloaded to local `/tmp/downloads` directory
+2. If B2 credentials are configured, the MP4 is automatically uploaded to your B2 bucket
+3. A public B2 download URL is generated and included in the API response as `b2_url`
+4. Files remain in both local storage and B2 (until local /tmp is cleaned up)
+
+### Benefits
+- **Persistent Storage**: B2 files survive server restarts (unlike `/tmp/downloads`)
+- **Cost-Effective**: B2 storage is ~$0.005/GB/month, first 10GB free
+- **Public URLs**: B2 URLs are publicly accessible without authentication
+- **Reliable**: Files are stored in Backblaze's redundant cloud infrastructure
+
+### API Response with B2
+```json
+{
+  "job_id": "...",
+  "status": "completed",
+  "file_ready": true,
+  "download_url": "https://your-app.replit.dev/api/download/...",
+  "file_url": "https://your-app.replit.dev/files/....mp4",
+  "b2_url": "https://f004...backblazeb2.com/file/mmmzzz/VideoTitle_....mp4"
+}
+```
+
 ## Job Processing
 
 The application uses a **synchronous** processing model for fast, reliable downloads:
@@ -71,9 +107,10 @@ The application uses a **synchronous** processing model for fast, reliable downl
 - **Immediate Execution**: Jobs start processing instantly when created (no queue delay)
 - **Thread Pool**: Downloads run in ThreadPoolExecutor with 20 concurrent workers
 - **Synchronous Wait**: Both web form and API keep HTTP connection alive while polling job status
-- **Status Tracking**: Jobs transition through states: `extraction` → `downloading` → `completed`/`error`
+- **Status Tracking**: Jobs transition through states: `extraction` → `downloading` → (B2 upload if configured) → `completed`/`error`
   - `extraction`: Extracting video metadata and formats
   - `downloading`: Downloading the actual video file
+  - B2 upload (optional): Uploading MP4 to Backblaze B2 cloud storage
   - `completed`: File is verified and ready for download
 - **Concurrent Downloads**: Up to 20 jobs can run simultaneously
 
@@ -127,6 +164,7 @@ YouTube requires cookies to bypass bot detection. To enable YouTube downloads:
 See `YOUTUBE_COOKIES_GUIDE.md` for detailed instructions.
 
 ## Recent Changes
+- 2025-11-13: **Added Backblaze B2 cloud storage integration** - Automatically uploads videos to B2 when credentials are configured, returns `b2_url` for persistent cloud-hosted files
 - 2025-11-13: **Added direct file URL output** - API responses now include `file_url` field pointing to `/files/{job_id}.mp4` for direct MP4 access without authentication
 - 2025-11-13: **API now returns full absolute URLs** - POST /api/download returns complete download URLs (e.g., `https://domain.replit.dev/api/download/{job_id}`) instead of relative paths, handles reverse proxies and root paths correctly
 - 2025-11-13: **Disabled aria2c** - YouTube blocks multi-connection downloads even with conservative settings; using native yt-dlp downloader
