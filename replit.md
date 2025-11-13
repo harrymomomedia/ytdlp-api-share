@@ -72,6 +72,10 @@ YouTube aggressively throttles datacenter IPs (like Replit servers). Keeping the
 - **Simple integration**: No polling needed - one request, one response
 - **Timeout**: Returns 408 error if download exceeds 10 minutes
 - **Fresh downloads**: Every request downloads fresh, even for duplicate URLs
+- **File verification**: Before returning, verifies MP4 file is fully written and accessible
+  - Response includes `file_ready: true` field confirming file is ready for download
+  - Checks file exists, is readable, has correct size, and can be opened
+  - Returns 500 error if verification fails
 
 ### Memory Persistence
 - **In-Memory Storage**: Job status stored in application memory
@@ -107,6 +111,7 @@ YouTube requires cookies to bypass bot detection. To enable YouTube downloads:
 See `YOUTUBE_COOKIES_GUIDE.md` for detailed instructions.
 
 ## Recent Changes
+- 2025-11-13: **Added file verification to API responses** - POST /api/download now verifies MP4 file is fully written and includes `file_ready: true` in response
 - 2025-11-11: **Re-enabled aria2c with conservative settings** - 4-way connections (down from 16) for better speed without authorization errors
 - 2025-11-11: **Added timeout protection** - 30s socket timeout + fragment retries to prevent downloads hanging indefinitely
 - 2025-11-11: **Removed webhook callbacks** - simplified API, no callback_url parameter or async webhooks
