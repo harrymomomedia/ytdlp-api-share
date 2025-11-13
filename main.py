@@ -303,6 +303,9 @@ async def api_create_download(
             detail="Download completed but file verification failed"
         )
     
+    # Construct full absolute URL for download (handles root_path and proxies correctly)
+    download_url = str(request.url_for('api_get_download', job_id=job_id))
+    
     # Return success with download information
     return JSONResponse({
         "job_id": job_id,
@@ -311,7 +314,7 @@ async def api_create_download(
         "title": jobs[job_id].get("title"),
         "duration": jobs[job_id].get("duration"),
         "file_size": jobs[job_id].get("file_size"),
-        "download_url": f"/api/download/{job_id}",
+        "download_url": download_url,
         "completed_at": jobs[job_id].get("completed_at")
     })
 
