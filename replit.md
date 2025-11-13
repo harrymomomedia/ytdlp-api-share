@@ -87,6 +87,12 @@ Set these environment secrets to enable B2 uploads:
 - **Public URLs**: B2 URLs are publicly accessible without authentication
 - **Reliable**: Files are stored in Backblaze's redundant cloud infrastructure
 
+### B2 Filename Format
+Files uploaded to B2 use a random 7-character alphanumeric filename format:
+- Pattern: `{random_7_chars}.{extension}` (e.g., `a4b9x2k.mp4`)
+- Random characters are lowercase letters and digits only
+- Prevents filename collisions and maintains privacy
+
 ### API Response with B2
 ```json
 {
@@ -95,7 +101,7 @@ Set these environment secrets to enable B2 uploads:
   "file_ready": true,
   "download_url": "https://your-app.replit.dev/api/download/...",
   "file_url": "https://your-app.replit.dev/files/....mp4",
-  "b2_url": "https://f004...backblazeb2.com/file/mmmzzz/VideoTitle_....mp4"
+  "b2_url": "https://f004...backblazeb2.com/file/mmmzzz/a4b9x2k.mp4"
 }
 ```
 
