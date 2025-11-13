@@ -58,7 +58,10 @@ The application uses a **synchronous** processing model for fast, reliable downl
 - **Immediate Execution**: Jobs start processing instantly when created (no queue delay)
 - **Thread Pool**: Downloads run in ThreadPoolExecutor with 20 concurrent workers
 - **Synchronous Wait**: Both web form and API keep HTTP connection alive while polling job status
-- **Status Tracking**: Jobs transition through states: `downloading` → `completed`/`error`
+- **Status Tracking**: Jobs transition through states: `extraction` → `downloading` → `completed`/`error`
+  - `extraction`: Extracting video metadata and formats
+  - `downloading`: Downloading the actual video file
+  - `completed`: File is verified and ready for download
 - **Concurrent Downloads**: Up to 20 jobs can run simultaneously
 
 ### Why Synchronous?

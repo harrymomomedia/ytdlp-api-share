@@ -100,7 +100,7 @@ def verify_credentials(credentials: HTTPBasicCredentials = Depends(security)):
 def download_video_sync(url: str, job_id: str):
     try:
         start_time = datetime.now()
-        jobs[job_id]["status"] = "downloading"
+        jobs[job_id]["status"] = "extraction"
         output_path = DOWNLOAD_DIR / f"{job_id}.mp4"
         
         print(f"[{job_id[:8]}] Starting video processing: {url}")
@@ -140,6 +140,7 @@ def download_video_sync(url: str, job_id: str):
                 print(f"[{job_id[:8]}] PHASE 1 COMPLETE: Metadata extracted in {extraction_time:.1f}s - Title: {info.get('title', 'N/A')}")
         
         # Phase 2: Download the actual video file
+        jobs[job_id]["status"] = "downloading"
         download_start = datetime.now()
         print(f"[{job_id[:8]}] PHASE 2: Starting video download with aria2c (4-way connections)...")
         
@@ -199,7 +200,7 @@ async def web_download(
     print(f"[WEB] Creating job: {job_id[:8]}... URL: {url[:50]}...")
     
     jobs[job_id] = {
-        "status": "downloading",
+        "status": "extraction",
         "url": url,
         "created_at": datetime.now().isoformat(),
         "created_by": "web_user"
@@ -252,7 +253,7 @@ async def api_create_download(
     print(f"[API] Creating job: {job_id[:8]}... URL: {download_req.url[:50]}...")
     
     jobs[job_id] = {
-        "status": "downloading",
+        "status": "extraction",
         "url": download_req.url,
         "created_at": datetime.now().isoformat(),
         "created_by": username
