@@ -79,13 +79,15 @@ Set these environment secrets to enable B2 uploads:
 1. Video is downloaded to local `/tmp/downloads` directory
 2. If B2 credentials are configured, the MP4 is automatically uploaded to your B2 bucket
 3. A public B2 download URL is generated and included in the API response as `b2_url`
-4. Files remain in both local storage and B2 (until local /tmp is cleaned up)
+4. **Automatic Cleanup**: After successful B2 upload, the local file is deleted to save disk space
+5. Videos are accessible permanently via the `b2_url` (local files are removed)
 
 ### Benefits
 - **Persistent Storage**: B2 files survive server restarts (unlike `/tmp/downloads`)
 - **Cost-Effective**: B2 storage is ~$0.005/GB/month, first 10GB free
 - **Public URLs**: B2 URLs are publicly accessible without authentication
 - **Reliable**: Files are stored in Backblaze's redundant cloud infrastructure
+- **Automatic Cleanup**: Local files are deleted after B2 upload, preventing disk space issues
 
 ### B2 Filename Format
 Files uploaded to B2 use a random 7-character alphanumeric filename format in the `ytdlp/` subfolder:
@@ -95,14 +97,26 @@ Files uploaded to B2 use a random 7-character alphanumeric filename format in th
 - Prevents filename collisions and maintains privacy
 
 ### API Response with B2
+When B2 is configured, local files are automatically deleted after upload:
+```json
+{
+  "job_id": "...",
+  "status": "completed",
+  "file_ready": false,
+  "file_deleted": true,
+  "file_deleted_reason": "Uploaded to B2 cloud storage",
+  "b2_url": "https://f004...backblazeb2.com/file/mmmzzz/ytdlp/a4b9x2k.mp4"
+}
+```
+
+When B2 is NOT configured, files remain in local storage:
 ```json
 {
   "job_id": "...",
   "status": "completed",
   "file_ready": true,
   "download_url": "https://your-app.replit.dev/api/download/...",
-  "file_url": "https://your-app.replit.dev/files/....mp4",
-  "b2_url": "https://f004...backblazeb2.com/file/mmmzzz/ytdlp/a4b9x2k.mp4"
+  "file_url": "https://your-app.replit.dev/files/....mp4"
 }
 ```
 
@@ -171,6 +185,7 @@ YouTube requires cookies to bypass bot detection. To enable YouTube downloads:
 See `YOUTUBE_COOKIES_GUIDE.md` for detailed instructions.
 
 ## Recent Changes
+- 2025-11-13: **Automatic cleanup after B2 upload** - Local files are now automatically deleted after successful B2 upload to prevent disk space issues (saves 5GB+ of temporary storage)
 - 2025-11-13: **B2 files organized in ytdlp/ subfolder** - All B2 uploads are now stored in `ytdlp/` folder for easy bulk selection and deletion in B2 dashboard
 - 2025-11-13: **Added Backblaze B2 cloud storage integration** - Automatically uploads videos to B2 when credentials are configured, returns `b2_url` for persistent cloud-hosted files
 - 2025-11-13: **Added direct file URL output** - API responses now include `file_url` field pointing to `/files/{job_id}.mp4` for direct MP4 access without authentication

@@ -247,6 +247,10 @@ def download_video_sync(url: str, job_id: str):
                 jobs[job_id]["error"] = "Download completed but file not found"
                 return
         
+        # Capture file size before any potential deletion
+        file_size = final_path.stat().st_size
+        jobs[job_id]["file_size"] = file_size
+        
         # Phase 3: Upload to Backblaze B2 (if configured)
         b2_url = None
         if b2_bucket:
@@ -256,13 +260,25 @@ def download_video_sync(url: str, job_id: str):
             if b2_url:
                 jobs[job_id]["b2_url"] = b2_url
                 print(f"[{job_id[:8]}] PHASE 3 COMPLETE: B2 upload successful")
+                
+                # Clean up local file after successful B2 upload (saves disk space)
+                try:
+                    final_path.unlink()
+                    print(f"[{job_id[:8]}] Local file deleted (saved to B2: {b2_url})")
+                    # Update file_path to indicate file is only in B2
+                    jobs[job_id]["file_path"] = None
+                    jobs[job_id]["file_deleted"] = True
+                    jobs[job_id]["file_deleted_reason"] = "Uploaded to B2 cloud storage"
+                except Exception as cleanup_error:
+                    print(f"[{job_id[:8]}] Warning: Failed to delete local file: {cleanup_error}")
             else:
                 print(f"[{job_id[:8]}] PHASE 3 FAILED: B2 upload failed")
         
         elapsed = (datetime.now() - start_time).total_seconds()
         jobs[job_id]["status"] = "completed"
-        jobs[job_id]["file_path"] = str(final_path)
-        jobs[job_id]["file_size"] = final_path.stat().st_size
+        # Only set file_path if file still exists (not deleted after B2 upload)
+        if final_path.exists():
+            jobs[job_id]["file_path"] = str(final_path)
         jobs[job_id]["completed_at"] = datetime.now().isoformat()
         
         print(f"[{job_id[:8]}] Download completed in {elapsed:.1f}s")
@@ -319,7 +335,41 @@ async def web_download(
     if jobs[job_id]["status"] != "completed":
         raise HTTPException(status_code=408, detail="Download timeout")
     
-    file_path = jobs[job_id]["file_path"]
+    # Check if file was deleted after B2 upload
+    if jobs[job_id].get("file_deleted"):
+        b2_url = jobs[job_id].get("b2_url")
+        if b2_url:
+            # Redirect to B2 URL for download
+            from fastapi.responses import RedirectResponse
+            print(f"[WEB] Redirecting job {job_id[:8]} to B2 URL: {b2_url}")
+            return RedirectResponse(url=b2_url, status_code=303)
+        else:
+            raise HTTPException(
+                status_code=410,
+                detail="File was deleted after processing and B2 upload failed"
+            )
+    
+    file_path = jobs[job_id].get("file_path")
+    if not file_path:
+        raise HTTPException(
+            status_code=500,
+            detail="File path not available. Please try again."
+        )
+    
+    # Verify file still exists
+    file_path_obj = Path(file_path)
+    if not file_path_obj.exists():
+        b2_url = jobs[job_id].get("b2_url")
+        if b2_url:
+            from fastapi.responses import RedirectResponse
+            print(f"[WEB] File missing, redirecting to B2: {b2_url}")
+            return RedirectResponse(url=b2_url, status_code=303)
+        else:
+            raise HTTPException(
+                status_code=410,
+                detail="File no longer available. Please try again."
+            )
+    
     title = sanitize_filename(jobs[job_id].get("title", "video"))
     
     return FileResponse(
@@ -377,37 +427,46 @@ async def api_create_download(
     if jobs[job_id]["status"] != "completed":
         raise HTTPException(status_code=408, detail="Download timeout")
     
-    # Verify the MP4 file is fully written and ready
-    file_path = Path(jobs[job_id]["file_path"])
-    expected_size = jobs[job_id].get("file_size")
-    file_ready = verify_file_ready(file_path, expected_size)
-    
-    if not file_ready:
-        raise HTTPException(
-            status_code=500,
-            detail="Download completed but file verification failed"
-        )
-    
-    # Construct full absolute URLs (handles root_path and proxies correctly)
-    download_url = str(request.url_for('api_get_download', job_id=job_id))
-    file_url = str(request.url_for('files', path=f"{job_id}.mp4"))
-    
     # Build response data
     response_data = {
         "job_id": job_id,
         "status": "completed",
-        "file_ready": True,  # Explicit confirmation that MP4 is ready for download
         "title": jobs[job_id].get("title"),
         "duration": jobs[job_id].get("duration"),
         "file_size": jobs[job_id].get("file_size"),
-        "download_url": download_url,
-        "file_url": file_url,
         "completed_at": jobs[job_id].get("completed_at")
     }
     
     # Add B2 URL if available
     if "b2_url" in jobs[job_id]:
         response_data["b2_url"] = jobs[job_id]["b2_url"]
+    
+    # Check if file was deleted after B2 upload
+    if jobs[job_id].get("file_deleted"):
+        # File was deleted after B2 upload - only B2 URL is available
+        response_data["file_ready"] = False
+        response_data["file_deleted"] = True
+        response_data["file_deleted_reason"] = jobs[job_id].get("file_deleted_reason")
+        print(f"[API] Job {job_id[:8]} local file deleted after B2 upload - returning B2 URL only")
+    else:
+        # Verify the MP4 file is fully written and ready
+        file_path = Path(jobs[job_id]["file_path"])
+        expected_size = jobs[job_id].get("file_size")
+        file_ready = verify_file_ready(file_path, expected_size)
+        
+        if not file_ready:
+            raise HTTPException(
+                status_code=500,
+                detail="Download completed but file verification failed"
+            )
+        
+        # Construct full absolute URLs (handles root_path and proxies correctly)
+        download_url = str(request.url_for('api_get_download', job_id=job_id))
+        file_url = str(request.url_for('files', path=f"{job_id}.mp4"))
+        
+        response_data["file_ready"] = True  # Explicit confirmation that MP4 is ready for download
+        response_data["download_url"] = download_url
+        response_data["file_url"] = file_url
     
     return JSONResponse(response_data)
 
@@ -428,15 +487,37 @@ async def api_get_download(
     job = jobs[job_id]
     
     if job["status"] == "completed":
+        # Check if file was deleted after B2 upload
+        if job.get("file_deleted"):
+            print(f"[API] Job {job_id[:8]} file was deleted after B2 upload")
+            b2_url = job.get("b2_url")
+            if b2_url:
+                raise HTTPException(
+                    status_code=410,
+                    detail=f"Local file deleted after upload to B2. Download from B2: {b2_url}"
+                )
+            else:
+                raise HTTPException(
+                    status_code=410,
+                    detail=f"File no longer available. Please create a new download request."
+                )
+        
         file_path = Path(job["file_path"])
         
         # Check if file still exists
         if not file_path.exists():
             print(f"[API] WARNING: Job {job_id[:8]} completed but file missing: {file_path}")
-            raise HTTPException(
-                status_code=410,
-                detail=f"File no longer available. The file for job {job_id[:8]} was cleaned up from temporary storage. Please create a new download request."
-            )
+            b2_url = job.get("b2_url")
+            if b2_url:
+                raise HTTPException(
+                    status_code=410,
+                    detail=f"Local file no longer available. Download from B2: {b2_url}"
+                )
+            else:
+                raise HTTPException(
+                    status_code=410,
+                    detail=f"File no longer available. Please create a new download request."
+                )
         
         # Verify file is still readable
         try:
@@ -477,7 +558,7 @@ async def api_get_download(
     }
     
     # Add file_ready verification for completed jobs
-    if job["status"] == "completed" and "file_path" in job:
+    if job["status"] == "completed" and "file_path" in job and job["file_path"]:
         file_path = Path(job["file_path"])
         response_data["file_ready"] = verify_file_ready(file_path, job.get("file_size"))
     
@@ -509,14 +590,20 @@ async def api_job_status(
     }
     
     # Add file_ready verification and file_url for completed jobs
-    if job["status"] == "completed" and "file_path" in job:
-        file_path = Path(job["file_path"])
-        response_data["file_ready"] = verify_file_ready(file_path, job.get("file_size"))
-        response_data["file_url"] = str(request.url_for('files', path=f"{job_id}.mp4"))
-        
+    if job["status"] == "completed":
         # Add B2 URL if available
         if "b2_url" in job:
             response_data["b2_url"] = job["b2_url"]
+        
+        # Only check file readiness if file_path exists (not deleted after B2 upload)
+        if "file_path" in job and job["file_path"]:
+            file_path = Path(job["file_path"])
+            response_data["file_ready"] = verify_file_ready(file_path, job.get("file_size"))
+            response_data["file_url"] = str(request.url_for('files', path=f"{job_id}.mp4"))
+        else:
+            response_data["file_ready"] = False
+            response_data["file_deleted"] = job.get("file_deleted", False)
+            response_data["file_deleted_reason"] = job.get("file_deleted_reason")
     
     return JSONResponse(response_data)
 
