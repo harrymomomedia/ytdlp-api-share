@@ -43,6 +43,9 @@ limiter = Limiter(key_func=get_remote_address)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
+# Mount downloads directory as static files for direct file access
+app.mount("/files", StaticFiles(directory=str(DOWNLOAD_DIR)), name="files")
+
 
 class DownloadRequest(BaseModel):
     url: str
@@ -303,8 +306,9 @@ async def api_create_download(
             detail="Download completed but file verification failed"
         )
     
-    # Construct full absolute URL for download (handles root_path and proxies correctly)
+    # Construct full absolute URLs (handles root_path and proxies correctly)
     download_url = str(request.url_for('api_get_download', job_id=job_id))
+    file_url = str(request.url_for('files', path=f"{job_id}.mp4"))
     
     # Return success with download information
     return JSONResponse({
@@ -315,6 +319,7 @@ async def api_create_download(
         "duration": jobs[job_id].get("duration"),
         "file_size": jobs[job_id].get("file_size"),
         "download_url": download_url,
+        "file_url": file_url,
         "completed_at": jobs[job_id].get("completed_at")
     })
 
@@ -415,10 +420,11 @@ async def api_job_status(
         "completed_at": job.get("completed_at")
     }
     
-    # Add file_ready verification for completed jobs
+    # Add file_ready verification and file_url for completed jobs
     if job["status"] == "completed" and "file_path" in job:
         file_path = Path(job["file_path"])
         response_data["file_ready"] = verify_file_ready(file_path, job.get("file_size"))
+        response_data["file_url"] = str(request.url_for('files', path=f"{job_id}.mp4"))
     
     return JSONResponse(response_data)
 
