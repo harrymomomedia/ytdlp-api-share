@@ -281,10 +281,22 @@ async def api_create_download(
     if jobs[job_id]["status"] != "completed":
         raise HTTPException(status_code=408, detail="Download timeout")
     
+    # Verify the MP4 file is fully written and ready
+    file_path = Path(jobs[job_id]["file_path"])
+    expected_size = jobs[job_id].get("file_size")
+    file_ready = verify_file_ready(file_path, expected_size)
+    
+    if not file_ready:
+        raise HTTPException(
+            status_code=500,
+            detail="Download completed but file verification failed"
+        )
+    
     # Return success with download information
     return JSONResponse({
         "job_id": job_id,
         "status": "completed",
+        "file_ready": True,  # Explicit confirmation that MP4 is ready for download
         "title": jobs[job_id].get("title"),
         "duration": jobs[job_id].get("duration"),
         "file_size": jobs[job_id].get("file_size"),
