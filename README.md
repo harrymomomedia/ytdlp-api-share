@@ -2,16 +2,29 @@
 
 A simple web application to download videos from various platforms at 720p or lower quality in MP4 format.
 
+## Getting Started
+
+**Before running this app, you must configure it first.**
+
+See **[SETUP.md](SETUP.md)** for complete setup instructions including:
+- Required environment variables (authentication credentials)
+- Optional Backblaze B2 cloud storage setup
+- YouTube cookies setup (required for YouTube downloads)
+- System dependencies
+
 ## Features
 
 - Simple web interface for easy video downloads
-- RESTful API for programmatic access and webhook integration
-- HTTP Basic Authentication for security
+- RESTful API for programmatic access
+- HTTP Basic Authentication for API security
 - Rate limiting to prevent abuse
 - Automatic MP4 conversion for optimal file size
-- Job-based system for tracking download status
+- Synchronous download pattern (fast 10-20s extraction)
+- Optional Backblaze B2 cloud storage integration
 
 ## Quick Start
+
+Once you've completed the setup:
 
 ### Web Interface
 
@@ -24,7 +37,7 @@ A simple web application to download videos from various platforms at 720p or lo
 
 All API endpoints require HTTP Basic Authentication.
 
-#### Example: Create Download Job
+#### Download a Video
 
 ```bash
 curl -X POST "https://your-app.replit.app/api/download" \
@@ -33,80 +46,34 @@ curl -X POST "https://your-app.replit.app/api/download" \
   -d '{"url": "VIDEO_URL"}'
 ```
 
-Response:
-```json
-{
-  "job_id": "abc-123-def-456",
-  "status": "queued",
-  "message": "Download job created successfully",
-  "callback_url": null
-}
-```
-
-#### Example: Create Download Job with Webhook Callback
-
-To receive a notification when your download is complete, include a `callback_url`:
-
-```bash
-curl -X POST "https://your-app.replit.app/api/download" \
-  -H "Content-Type: application/json" \
-  -u username:password \
-  -d '{
-    "url": "VIDEO_URL",
-    "callback_url": "https://your-webhook-endpoint.com/notify"
-  }'
-```
-
-When the download completes (or fails), the system will POST to your callback URL with:
+Response (waits for download to complete):
 ```json
 {
   "job_id": "abc-123-def-456",
   "status": "completed",
-  "url": "VIDEO_URL",
-  "created_at": "2025-11-07T06:54:00",
   "title": "Video Title",
   "duration": 300,
   "file_size": 15728640,
-  "completed_at": "2025-11-07T06:55:00",
-  "download_url": "/api/download/abc-123-def-456"
+  "download_url": "https://your-app.replit.app/api/download/abc-123-def-456",
+  "file_url": "https://your-app.replit.app/files/abc-123-def-456.mp4",
+  "b2_url": "https://f004.backblazeb2.com/file/bucket/ytdlp/abc123.mp4"
 }
 ```
 
-#### Example: Check Job Status
+#### Check Job Status
 
 ```bash
 curl -X GET "https://your-app.replit.app/api/status/abc-123-def-456" \
   -u username:password
 ```
 
-Response:
-```json
-{
-  "job_id": "abc-123-def-456",
-  "status": "completed",
-  "url": "VIDEO_URL",
-  "created_at": "2025-11-07T06:54:00",
-  "title": "Video Title",
-  "duration": 300,
-  "file_size": 15728640,
-  "completed_at": "2025-11-07T06:55:00"
-}
-```
-
-#### Example: Download Completed Video
+#### Download Completed Video
 
 ```bash
 curl -X GET "https://your-app.replit.app/api/download/abc-123-def-456" \
   -u username:password \
   -o video.mp4
 ```
-
-## Environment Variables
-
-Set these environment variables for custom configuration:
-
-- `BASIC_AUTH_USERNAME` - Username for authentication (default: "admin")
-- `BASIC_AUTH_PASSWORD` - Password for authentication (default: "password123")
 
 ## Rate Limits
 
@@ -117,13 +84,14 @@ Set these environment variables for custom configuration:
 
 ## API Endpoints
 
-| Method | Endpoint | Description | Rate Limit |
-|--------|----------|-------------|------------|
-| GET | `/` | Web interface | - |
-| POST | `/download` | Web form download | 10/min |
-| POST | `/api/download` | Create download job | 20/min |
-| GET | `/api/download/{job_id}` | Get video or status | 30/min |
-| GET | `/api/status/{job_id}` | Get job status only | 60/min |
+| Method | Endpoint | Description | Auth Required |
+|--------|----------|-------------|---------------|
+| GET | `/` | Web interface | No |
+| POST | `/download` | Web form download | No |
+| POST | `/api/download` | Create download job (sync) | Yes |
+| GET | `/api/download/{job_id}` | Get video or status | Yes |
+| GET | `/api/status/{job_id}` | Get job status only | Yes |
+| GET | `/files/{job_id}.mp4` | Direct file access | No |
 
 ## Technology
 
@@ -131,10 +99,11 @@ Set these environment variables for custom configuration:
 - **Video Processing:** yt-dlp + ffmpeg
 - **Authentication:** HTTP Basic Auth
 - **Rate Limiting:** slowapi
+- **Cloud Storage:** Backblaze B2 (optional)
 
-## Deployment
+## Run on Replit
 
-This app is configured for deployment on Replit. Click the "Deploy" button to publish your application with a live URL.
+[![Run on Replit](https://replit.com/badge/github/YOUR-USERNAME/video-downloader)](https://replit.com/github/YOUR-USERNAME/video-downloader)
 
 ## License
 
