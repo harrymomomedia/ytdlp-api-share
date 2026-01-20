@@ -103,7 +103,7 @@ curl -X GET "https://your-app.replit.app/api/download/abc-123-def-456" \
 
 ## Run on Replit
 
-[![Run on Replit](https://replit.com/badge/github/YOUR-USERNAME/video-downloader)](https://replit.com/github/YOUR-USERNAME/video-downloader)
+[![Run on Replit](https://replit.com/badge/github/harrymomomedia/video-downloader)](https://replit.com/github/harrymomomedia/video-downloader)
 
 ## License
 
