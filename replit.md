@@ -167,11 +167,14 @@ YouTube aggressively throttles datacenter IPs (like Replit servers). Keeping the
 ## Project Structure
 ```
 .
-├── main.py              # FastAPI application
+├── main.py                    # FastAPI application
 ├── static/
-│   └── index.html       # Web interface
-├── pyproject.toml       # Python dependencies
-└── replit.md           # This file
+│   └── index.html             # Web interface
+├── pyproject.toml             # Python dependencies
+├── SETUP.md                   # Setup instructions for new users
+├── README.md                  # Project overview
+├── YOUTUBE_COOKIES_GUIDE.md   # How to set up YouTube cookies
+└── replit.md                  # This file (internal docs)
 ```
 
 ## YouTube Bot Detection & Throttling Fixes
@@ -185,6 +188,7 @@ YouTube requires cookies to bypass bot detection. To enable YouTube downloads:
 See `YOUTUBE_COOKIES_GUIDE.md` for detailed instructions.
 
 ## Recent Changes
+- 2026-01-20: **Project cleanup for sharing** - Removed debug files (attached_assets), updated documentation (README, SETUP.md), removed unused PROXY_URL env var
 - 2025-11-13: **Automatic cleanup after B2 upload** - Local files are now automatically deleted after successful B2 upload to prevent disk space issues (saves 5GB+ of temporary storage)
 - 2025-11-13: **B2 files organized in ytdlp/ subfolder** - All B2 uploads are now stored in `ytdlp/` folder for easy bulk selection and deletion in B2 dashboard
 - 2025-11-13: **Added Backblaze B2 cloud storage integration** - Automatically uploads videos to B2 when credentials are configured, returns `b2_url` for persistent cloud-hosted files
